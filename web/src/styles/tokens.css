@@ -1,0 +1,614 @@
+/* ─────────────────────────────────────────────────────────────
+   Sweety Editorial Design System
+   Directly inspired by Forma's neo-brutalist Swiss-editorial aesthetic:
+   plum (#2a1830), ink (#0d0b10), warm paper (#f3eee4), tangerine (#ff7a2f),
+   bubblegum hard shadows (#ff9ed8), mint status pills (#7be0b0).
+   ───────────────────────────────────────────────────────────── */
+
+:root {
+  --ink: #0d0b10;
+  --plum: #2a1830;
+  --paper: #f3eee4;
+  --paper-soft: #ebe4d6;
+  --coal: #160d12;
+  --accent: #ff7a2f;
+  --accent-deep: #d9480f;
+  --pink: #ff9ed8;
+  --mint: #7be0b0;
+  --mint-deep: #15804d;
+  --danger: #e12d4b;
+  --warn: #c77700;
+
+  --line-dark: rgba(243, 238, 228, 0.2);
+  --dim-dark: rgba(243, 238, 228, 0.64);
+  --line-light: rgba(22, 13, 18, 0.18);
+  --dim-light: rgba(22, 13, 18, 0.62);
+
+  --sans: 'Inter Tight', 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'Instrument Serif', 'Iowan Old Style', Georgia, serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --gut: clamp(18px, 4.4vw, 84px);
+  --topbar-h: 62px;
+  --seam-h: clamp(42px, 6.2vw, 92px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+body {
+  margin: 0;
+  font-family: var(--sans);
+  background: var(--paper);
+  color: var(--coal);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+/* ── Typography primitives ─────────────────────────────────── */
+.serif {
+  font-family: var(--serif);
+  font-weight: 400;
+}
+
+.serif-i {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.mono-label {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.section-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.section-mark .num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 24px;
+  padding: 0 7px;
+  background: var(--accent);
+  color: var(--coal);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  font-weight: 700;
+  border-radius: 6px;
+}
+
+.section-mark .lbl {
+  font-family: var(--sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+}
+
+/* ── Bands & gutters ───────────────────────────────────────── */
+.band-plum {
+  background: var(--plum);
+  color: var(--paper);
+  --line: var(--line-dark);
+  --dim: var(--dim-dark);
+}
+
+.band-ink {
+  background: var(--ink);
+  color: var(--paper);
+  --line: var(--line-dark);
+  --dim: var(--dim-dark);
+}
+
+.band-paper {
+  background: var(--paper);
+  color: var(--coal);
+  --line: var(--line-light);
+  --dim: var(--dim-light);
+}
+
+.wrap {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding-left: var(--gut);
+  padding-right: var(--gut);
+}
+
+/* ── Topbar ────────────────────────────────────────────────── */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  height: var(--topbar-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--gut);
+  background: rgba(13, 11, 16, 0.88);
+  backdrop-filter: blur(14px) saturate(1.3);
+  border-bottom: 1.5px solid rgba(243, 238, 228, 0.22);
+  color: var(--paper);
+}
+
+.topbar-brand {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1.9rem;
+  line-height: 1;
+  color: var(--paper);
+}
+
+.topbar-brand sup {
+  font-family: var(--mono);
+  font-style: normal;
+  font-weight: 700;
+  font-size: 0.58rem;
+  color: var(--accent);
+  margin-left: 3px;
+  transform: translateY(-0.9em);
+}
+
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 2vw, 28px);
+}
+
+.topbar-link {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: rgba(243, 238, 228, 0.74);
+  padding: 6px 0;
+  border-bottom: 2px solid transparent;
+  transition: color 140ms ease, border-color 140ms ease;
+  cursor: pointer;
+  background: none;
+  border-top: 0;
+  border-left: 0;
+  border-right: 0;
+}
+
+.topbar-link:hover,
+.topbar-link.active {
+  color: var(--paper);
+  border-bottom-color: var(--accent);
+}
+
+/* ── Buttons & Pills (Neo-brutalist signature) ─────────────── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  background: var(--accent);
+  color: var(--coal);
+  border: 2.5px solid var(--coal);
+  border-radius: 12px;
+  font-weight: 700;
+  font-size: 0.94rem;
+  letter-spacing: -0.01em;
+  box-shadow: 5px 5px 0 var(--pink);
+  cursor: pointer;
+  transition: transform 140ms cubic-bezier(0.2, 0.7, 0.2, 1), box-shadow 140ms ease, background 140ms ease;
+  white-space: nowrap;
+}
+
+.btn-primary:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 8px 8px 0 var(--pink);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--pink);
+}
+
+.btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primary.sm {
+  min-height: 38px;
+  padding: 0 14px;
+  font-size: 0.84rem;
+  border-width: 2px;
+  border-radius: 9px;
+  box-shadow: 3px 3px 0 var(--pink);
+}
+
+.btn-primary.sm:hover:not(:disabled) {
+  box-shadow: 5px 5px 0 var(--pink);
+}
+
+.btn-dark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  background: var(--coal);
+  color: var(--paper);
+  border: 2px solid var(--coal);
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.88rem;
+  cursor: pointer;
+  transition: transform 120ms ease, background 120ms ease;
+}
+
+.btn-dark:hover:not(:disabled) {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+}
+
+.btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 15px;
+  background: transparent;
+  color: inherit;
+  border: 1.5px solid var(--line, var(--line-light));
+  border-radius: 99px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: border-color 130ms ease, background 130ms ease, color 130ms ease;
+}
+
+.btn-outline:hover {
+  border-color: currentColor;
+}
+
+.btn-outline.active {
+  background: var(--coal);
+  color: var(--paper);
+  border-color: var(--coal);
+}
+
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 0.94rem;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  border-bottom: 2.5px solid currentColor;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.btn-link:hover {
+  color: var(--accent);
+}
+
+.pill-mint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 13px;
+  background: var(--mint);
+  color: var(--coal);
+  border: 2px solid var(--coal);
+  border-radius: 99px;
+  font-family: var(--mono);
+  font-size: 0.69rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.pill-mint.on-dark {
+  border-color: var(--paper);
+}
+
+.pill-mint::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--coal);
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  font-family: var(--mono);
+  font-size: 0.67rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border: 1.5px solid var(--coal);
+}
+
+.status-badge.in-range {
+  background: var(--mint);
+  color: var(--coal);
+}
+
+.status-badge.low {
+  background: #ffe0ec;
+  color: #8a0f32;
+  border-color: #8a0f32;
+}
+
+.status-badge.high {
+  background: #ffd8c0;
+  color: #8a2c00;
+  border-color: #8a2c00;
+}
+
+.status-badge.critical {
+  background: var(--danger);
+  color: var(--paper);
+  border-color: var(--coal);
+}
+
+/* ── Editorial form inputs ─────────────────────────────────── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field label {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.78;
+}
+
+.input,
+.select,
+.textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 9px;
+  border: 1.5px solid var(--coal);
+  background: #fbf8f1;
+  color: var(--coal);
+  font-size: 0.96rem;
+  outline: none;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.input:focus,
+.select:focus,
+.textarea:focus {
+  border-color: var(--accent-deep);
+  box-shadow: 0 0 0 3px rgba(255, 122, 47, 0.25);
+}
+
+.input-line {
+  width: 100%;
+  padding: 9px 2px;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  border-bottom: 1.5px solid var(--line-light);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  outline: none;
+  transition: border-color 140ms ease;
+}
+
+.input-line:focus {
+  border-bottom-color: var(--accent-deep);
+}
+
+/* ── Editorial hairline index rows ─────────────────────────── */
+.index-list {
+  border-top: 2px solid var(--coal);
+}
+
+.index-list.on-dark {
+  border-top-color: var(--paper);
+}
+
+.index-row {
+  border-bottom: 1px solid var(--line-light);
+  transition: background 140ms ease;
+}
+
+.index-row:hover {
+  background: rgba(22, 13, 18, 0.03);
+}
+
+.index-list.on-dark .index-row {
+  border-bottom-color: var(--line-dark);
+}
+
+.index-list.on-dark .index-row:hover {
+  background: rgba(243, 238, 228, 0.04);
+}
+
+/* ── Editorial card surface (sparingly used!) ────────────── */
+.panel-frame {
+  border: 1.5px solid var(--coal);
+  border-radius: 12px;
+  background: #faf6ee;
+  box-shadow: 4px 4px 0 rgba(22, 13, 18, 0.08);
+}
+
+.panel-frame.dark {
+  border-color: rgba(243, 238, 228, 0.28);
+  background: rgba(243, 238, 228, 0.04);
+  box-shadow: 0 24px 60px -30px rgba(0, 0, 0, 0.75);
+}
+
+/* ── Marquee animation ─────────────────────────────────────── */
+@keyframes marqueeScroll {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  animation: marqueeScroll 34s linear infinite;
+}
+
+.marquee-wrap:hover .marquee-track {
+  animation-play-state: paused;
+}
+
+.hollow-num {
+  font-family: var(--sans);
+  font-weight: 800;
+  font-size: clamp(4.2rem, 6.4vw, 6.5rem);
+  line-height: 0.9;
+  color: transparent;
+  -webkit-text-stroke: 2px var(--pink);
+  user-select: none;
+}
+
+.hollow-text {
+  color: transparent;
+  -webkit-text-stroke: 1.5px var(--coal);
+}
+
+/* ── Modal overlay ─────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(13, 11, 16, 0.72);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.modal-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--paper);
+  color: var(--coal);
+  border: 2.5px solid var(--coal);
+  border-radius: 14px;
+  box-shadow: 10px 10px 0 var(--pink);
+  padding: 28px;
+}
+
+/* ── Colophon footer ───────────────────────────────────────── */
+.colophon {
+  background: var(--ink);
+  color: var(--paper);
+  padding-top: 56px;
+  padding-bottom: 36px;
+  overflow: hidden;
+}
+
+.colophon-word {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(5rem, 22vw, 22rem);
+  line-height: 0.78;
+  letter-spacing: -0.04em;
+  margin: 0;
+  user-select: none;
+}
+
+.colophon-word span {
+  color: var(--accent);
+}
+
+/* ── Print stylesheet for clinical summary PDF ─────────────── */
+@media print {
+  .topbar,
+  .no-print,
+  .colophon,
+  .toast-stack {
+    display: none !important;
+  }
+  body,
+  .band-paper {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .panel-frame {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}
+
+/* ── Responsive helpers ────────────────────────────────────── */
+@media (max-width: 900px) {
+  .hide-mobile {
+    display: none !important;
+  }
+}
