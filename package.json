@@ -14,6 +14,7 @@
     "db:migrate": "npm --prefix api run db:migrate",
     "db:seed": "npm --prefix api run db:seed",
     "test": "npm --prefix api test",
+    "preview:api": "npm --prefix api exec tsx scripts/local-preview.ts",
     "typecheck": "npm --prefix api run typecheck && npm --prefix web run typecheck",
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down",
