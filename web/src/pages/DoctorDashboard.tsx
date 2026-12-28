@@ -377,8 +377,10 @@ export function DoctorDashboard() {
                 }}
               >
                 <div>
-                  <div style={{ fontWeight: 800, fontSize: '1.2rem' }}>{p.fullName}</div>
-                  <div className="mono" style={{ fontSize: '0.7rem', opacity: 0.62 }}>{p.email} · {p.inviteCode}</div>
+                  <div style={{ fontWeight: 800, fontSize: '1.15rem' }}>{p.fullName}</div>
+                  <div className="mono" style={{ fontSize: '0.7rem', opacity: 0.62 }}>
+                    {p.email} · <span style={{ whiteSpace: 'nowrap' }}>{p.inviteCode}</span>
+                  </div>
                 </div>
                 <div>
                   <div className="mono-label" style={{ opacity: 0.56 }}>30D AVG</div>

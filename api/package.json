@@ -11,6 +11,7 @@
     "start:worker": "node dist/queues/worker.js",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
+    "preview": "tsx scripts/local-preview.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"

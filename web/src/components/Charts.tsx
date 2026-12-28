@@ -63,7 +63,7 @@ export function GlucoseTrendChart({
   return (
     <div style={{ width: '100%', height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data} margin={{ top: 12, right: 14, left: -12, bottom: 0 }}>
+        <AreaChart data={data} margin={{ top: 12, right: 26, left: -12, bottom: 4 }}>
           <defs>
             <linearGradient id="sweetyOrangeGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="5%" stopColor="#ff7a2f" stopOpacity={0.42} />
@@ -76,7 +76,9 @@ export function GlucoseTrendChart({
           <ReferenceLine y={targetLow} stroke="#15804d" strokeDasharray="4 4" strokeOpacity={0.55} />
           <XAxis
             dataKey="label"
-            tick={{ fontFamily: 'JetBrains Mono', fontSize: 10, fill: '#160d12', opacity: 0.65 }}
+            minTickGap={30}
+            interval="preserveStartEnd"
+            tick={{ fontFamily: 'JetBrains Mono', fontSize: 10, fill: '#160d12', opacity: 0.72 }}
             axisLine={{ stroke: 'rgba(22,13,18,0.22)' }}
             tickLine={false}
           />
@@ -97,6 +99,8 @@ export function GlucoseTrendChart({
               fontSize: 11,
               boxShadow: '4px 4px 0 #ff9ed8',
             }}
+            itemStyle={{ color: '#f3eee4', fontWeight: 600 }}
+            labelStyle={{ color: '#ff9ed8', fontWeight: 700, marginBottom: 4 }}
             formatter={(val: unknown, name: string) => [
               `${formatGlucose(Number(val), unit)} ${unit}`,
               name.toUpperCase(),
@@ -181,6 +185,8 @@ export function SlotBarChart({ slots, unit, height = 240 }: SlotBarChartProps) {
               fontSize: 11,
               boxShadow: '4px 4px 0 #ff9ed8',
             }}
+            itemStyle={{ color: '#7be0b0', fontWeight: 600 }}
+            labelStyle={{ color: '#ff9ed8', fontWeight: 700, marginBottom: 4 }}
             formatter={(val: unknown, _name, item) => [
               `${formatGlucose(Number(val), unit)} ${unit} (n=${(item?.payload as { count: number })?.count ?? 0})`,
               'AVG',

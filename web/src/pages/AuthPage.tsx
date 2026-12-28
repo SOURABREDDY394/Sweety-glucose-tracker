@@ -49,7 +49,10 @@ export function AuthPage() {
               role,
               specialty: role === 'doctor' ? specialty : undefined,
             });
-      toast(`Welcome back, ${user.fullName.split(' ')[0]}!`, 'ok');
+      const displayName = user.fullName.startsWith('Dr. ')
+        ? `Dr. ${user.fullName.slice(4).split(' ')[0]}`
+        : user.fullName.split(' ')[0];
+      toast(`Welcome back, ${displayName}!`, 'ok');
       navigate(user.role === 'doctor' ? '/doctor' : '/dashboard');
     } catch (err) {
       if (err instanceof ApiError) {

@@ -560,7 +560,20 @@ textarea {
   border: 2.5px solid var(--coal);
   border-radius: 14px;
   box-shadow: 10px 10px 0 var(--pink);
-  padding: 28px;
+  padding: 20px 24px;
+}
+
+.logbook-grid {
+  display: grid;
+  grid-template-columns: 7rem 9.5rem 7.5rem 7.5rem minmax(0, 1fr) 5.5rem;
+  gap: 16px;
+  align-items: center;
+}
+
+@media (max-width: 860px) {
+  .logbook-grid {
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  }
 }
 
 /* ── Colophon footer ───────────────────────────────────────── */

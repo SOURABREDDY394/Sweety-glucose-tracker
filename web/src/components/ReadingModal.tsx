@@ -142,13 +142,13 @@ export function ReadingModal({
       }}
     >
       <div className="modal-sheet">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 }}>
           <div>
-            <span className="section-mark" style={{ marginBottom: 8 }}>
+            <span className="section-mark" style={{ marginBottom: 4 }}>
               <span className="num">{editing ? 'ED' : '04'}</span>
               <span className="lbl">{editing ? 'Edit Entry' : 'Log Reading'}</span>
             </span>
-            <h2 style={{ margin: 0, fontSize: '2rem', fontWeight: 800, letterSpacing: '-0.045em', lineHeight: 0.96 }}>
+            <h2 style={{ margin: 0, fontSize: '1.7rem', fontWeight: 800, letterSpacing: '-0.045em', lineHeight: 0.96 }}>
               Capture your <span className="serif-i" style={{ color: 'var(--accent-deep)' }}>reading.</span>
             </h2>
           </div>
@@ -163,7 +163,7 @@ export function ReadingModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {/* Date */}
           <div className="field">
             <label htmlFor="reading-date">Reading Date (no future dates)</label>

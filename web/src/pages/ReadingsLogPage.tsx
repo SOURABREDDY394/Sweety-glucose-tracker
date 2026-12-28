@@ -242,11 +242,8 @@ export function ReadingsLogPage({
         {/* Hairline Editorial Table */}
         <div className="index-list" style={{ marginTop: 26, opacity: loading ? 0.6 : 1, transition: 'opacity 140ms ease' }}>
           <div
-            className="mono-label hide-mobile"
+            className="mono-label hide-mobile logbook-grid"
             style={{
-              display: 'grid',
-              gridTemplateColumns: '6.8rem 9rem 7.5rem 7rem 1fr 5.5rem',
-              gap: 16,
               padding: '12px 4px',
               borderBottom: '1px solid var(--line-light)',
               opacity: 0.62,
@@ -265,12 +262,8 @@ export function ReadingsLogPage({
             return (
               <div
                 key={r.id}
-                className="index-row"
+                className="index-row logbook-grid"
                 style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
-                  gap: '8px 16px',
-                  alignItems: 'center',
                   padding: '16px 4px',
                 }}
               >

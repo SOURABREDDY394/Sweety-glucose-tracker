@@ -109,6 +109,14 @@ npm run dev:worker   # BullMQ background worker (when Redis is running)
 npm run dev:web      # http://localhost:5173
 ```
 
+### Option 3 — Zero-Daemon Live Preview (Real Embedded PostgreSQL via PGlite)
+
+```bash
+npm run install:all
+npm run preview:api  # http://127.0.0.1:4000 (auto-migrates schema.sql + seeds 781 readings)
+npm run dev:web      # http://localhost:5173
+```
+
 ---
 
 ## Demo Accounts (Seeded)
@@ -176,12 +184,11 @@ Coverage includes:
 
 ## Screenshots
 
-Screenshots will be stored under [`docs/screenshots/`](docs/screenshots/):
-- Landing Page (`landing.png`)
-- Patient Dashboard (`dashboard.png`)
-- Logbook & Pagination (`logbook.png`)
-- Reports & BullMQ Exports (`reports.png`)
-- Doctor Console (`doctor.png`)
+### Paginated Logbook (`/readings`)
+![Sweety Paginated Logbook](docs/screenshots/logbook.png)
+
+### Doctor Read-Only Clinical View (`/doctor`)
+![Sweety Doctor Console](docs/screenshots/doctor-console.png)
 
 ---
 
