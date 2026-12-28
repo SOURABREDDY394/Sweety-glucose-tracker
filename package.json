@@ -1,0 +1,25 @@
+{
+  "name": "sweety-glucose-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sweety — full-stack blood glucose tracker with Node/Express/Postgres/React, Redis caching, BullMQ workers, and Doctor portal.",
+  "scripts": {
+    "install:all": "npm --prefix api install && npm --prefix web install",
+    "dev:api": "npm --prefix api run dev",
+    "dev:worker": "npm --prefix api run worker",
+    "dev:web": "npm --prefix web run dev",
+    "build:api": "npm --prefix api run build",
+    "build:web": "npm --prefix web run build",
+    "build": "npm run build:api && npm run build:web",
+    "db:migrate": "npm --prefix api run db:migrate",
+    "db:seed": "npm --prefix api run db:seed",
+    "test": "npm --prefix api test",
+    "typecheck": "npm --prefix api run typecheck && npm --prefix web run typecheck",
+    "docker:up": "docker compose up --build -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
