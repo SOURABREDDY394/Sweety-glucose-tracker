@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import { corsOrigins, env } from './config/env.js';
-import { runMigrations } from './config/db.js';
+import { query, runMigrations } from './config/db.js';
 import { initRedis } from './config/redis.js';
 import { seedDatabase } from './db/seed.js';
 import { errorHandler } from './middleware/error.js';
@@ -54,7 +54,12 @@ export function createApp() {
           try {
             await runMigrations();
             if (process.env.AUTO_SEED_DEMO === 'true') {
-              await seedDatabase();
+              const existing = await query<{ count: string }>(
+                `SELECT COUNT(*)::text AS count FROM users WHERE email = 'sourab@sweety.health'`,
+              );
+              if (Number(existing.rows[0]?.count ?? 0) === 0) {
+                await seedDatabase();
+              }
             }
           } catch (err) {
             console.error('[vercel:db-init]', err instanceof Error ? err.message : err);
