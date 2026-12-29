@@ -14,6 +14,9 @@ export function initRedis(): Redis | null {
   if (env.NODE_ENV === 'test') {
     return null;
   }
+  if (process.env.VERCEL && !process.env.REDIS_URL) {
+    return null;
+  }
   if (redisClient) return redisClient;
 
   const client = new Redis(env.REDIS_URL, {

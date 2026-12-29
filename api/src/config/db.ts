@@ -13,11 +13,17 @@ export interface DbClient {
   end?(): Promise<void>;
 }
 
+const isLocalDb =
+  env.DATABASE_URL.includes('localhost') ||
+  env.DATABASE_URL.includes('127.0.0.1') ||
+  env.DATABASE_URL.includes('@postgres:');
+
 const pool = new Pool({
   connectionString: env.DATABASE_URL,
-  max: 20,
+  max: process.env.VERCEL ? 5 : 20,
   idleTimeoutMillis: 30_000,
   connectionTimeoutMillis: 5_000,
+  ssl: isLocalDb ? undefined : { rejectUnauthorized: false },
 });
 
 pool.on('error', (err) => {
