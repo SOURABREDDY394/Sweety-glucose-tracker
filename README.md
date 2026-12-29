@@ -2,7 +2,7 @@
 
 A full-stack, production-structured blood glucose tracking platform built with **Node.js, Express, PostgreSQL, React, Redis, BullMQ, and Docker** — designed around the tactile **Dial (`softui`)** alabaster/dark neumorphic hardware aesthetic with a real **draggable circular rotary glucose dial (`40–600 mg/dL`)**, strict SQL & API validation, Daily / MTD / Previous Month clinical reporting, asynchronous export & alert queues, and a read-only Doctor care console.
 
-> **Live Demo URL:** *(Add deployed Vercel URL here after importing this repo on Vercel)*  
+> **Live Demo URL:** https://sweety-glucose-tracker-eta.vercel.app  
 > **Repository:** https://github.com/SOURABREDDY394/Sweety-glucose-tracker
 
 ---
