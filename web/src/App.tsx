@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { PrefsProvider } from './context/PrefsContext';
+import { PrefsProvider, usePrefs } from './context/PrefsContext';
 import { Topbar } from './components/Topbar';
 import { ReadingModal } from './components/ReadingModal';
 import { CommandPalette } from './components/CommandPalette';
@@ -20,6 +20,7 @@ import { todayLocalIso, type Slot } from './lib/units';
 
 function AppShell() {
   const { user, loading } = useAuth();
+  const { toggleUnit, toggleTheme, toast } = usePrefs();
   const [refreshKey, setRefreshKey] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Reading | null>(null);
@@ -59,6 +60,15 @@ function AppShell() {
         e.preventDefault();
         openNewReading();
       }
+      if (!inInput && e.key.toLowerCase() === 'u') {
+        e.preventDefault();
+        toggleUnit();
+        toast('Switched display unit.', 'info');
+      }
+      if (!inInput && e.key.toLowerCase() === 't') {
+        e.preventDefault();
+        toggleTheme();
+      }
       if (!inInput && e.key === '?') {
         e.preventDefault();
         setShortcutsOpen((v) => !v);
@@ -71,7 +81,7 @@ function AppShell() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [user]);
+  }, [user, toggleUnit, toggleTheme, toast]);
 
   if (loading) {
     return (

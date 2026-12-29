@@ -92,7 +92,7 @@ export function LandingPage() {
             </div>
 
             {/* Right Signature Object: Draggable Rotary Glucose Dial */}
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 16 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
               <GlucoseDial
                 value={dialValue}
                 onChange={setDialValue}
@@ -100,6 +100,23 @@ export function LandingPage() {
                 size={340}
                 eyebrow={dialValue < 70 ? 'LOW ALERT' : dialValue > 180 ? 'ELEVATED' : 'IN TARGET'}
               />
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+                {[
+                  { label: 'Hypo 58', val: 58 },
+                  { label: 'Fasting 92', val: 92 },
+                  { label: 'Post-Meal 146', val: 146 },
+                  { label: 'Spike 268', val: 268 },
+                ].map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => setDialValue(preset.val)}
+                    className={`nm-btn xs ${dialValue === preset.val ? 'primary' : ''}`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
               <button
                 type="button"
                 className="nm-btn sm"

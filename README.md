@@ -147,10 +147,10 @@ Tests run cleanly with zero external daemons required by executing the real Post
 npm test
 ```
 
-Coverage includes:
+Coverage includes (**19/19 passing tests**):
 - `api/tests/validation.test.ts` — exact `40`/`600` boundaries, non-integers, invalid slots, future dates/timestamps, invalid calendar dates.
 - `api/tests/reports.math.test.ts` — empty periods, avg/high/low/count/median/SD/CV%/GMI/TIR math, year-boundary MTD & Previous Month ranges.
-- `api/tests/api.integration.test.ts` — bcrypt hashing check, duplicate email `409`, JWT auth, 4-slot CRUD, `DUPLICATE_SLOT` `409`, abnormal alert generation, server-side pagination, report aggregation, Doctor RBAC (`403` enforcement), invite-code linking, care notes, and idempotent seeding.
+- `api/tests/api.integration.test.ts` — bcrypt hashing check, duplicate email `409`, JWT auth, 4-slot CRUD, `DUPLICATE_SLOT` `409`, abnormal alert generation, server-side pagination, report aggregation, Doctor RBAC (`403` enforcement), invite-code linking, care notes, password change, forgot/reset token flow, doctor CSV export, link revocation, bulk CSV import, Meal Impact intelligence, AGP insights, and idempotent seeding.
 
 ---
 

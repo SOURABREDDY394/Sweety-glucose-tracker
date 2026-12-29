@@ -3,6 +3,8 @@ import { X } from 'lucide-react';
 const SHORTCUTS = [
   { key: 'N', desc: 'Open Dial-In reading logger' },
   { key: 'Ctrl + K', desc: 'Open Command Palette' },
+  { key: 'U', desc: 'Toggle display unit (mg/dL ↔ mmol/L)' },
+  { key: 'T', desc: 'Toggle Light / Dark neumorphic theme' },
   { key: '?', desc: 'Toggle Keyboard Shortcuts cheatsheet' },
   { key: '← / →', desc: 'Spin rotary GlucoseDial ±1 mg/dL' },
   { key: 'Shift + ← / →', desc: 'Spin rotary GlucoseDial ±10 mg/dL' },

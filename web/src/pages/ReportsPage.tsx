@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Download, Printer, RefreshCw, Server, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { apiRequest, downloadExportFile } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
@@ -243,13 +244,19 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
               </div>
               <div className="rows">
                 {mealImpact.bestMeals.map((m) => (
-                  <div key={`${m.slotLabel}-${m.mealTag}`} className="row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', gap: 10 }}>
+                  <Link
+                    key={`${m.slotLabel}-${m.mealTag}`}
+                    to={`/readings?search=${encodeURIComponent(m.mealTag)}`}
+                    className="row"
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 4px', gap: 10, borderRadius: 10 }}
+                    title={`View all "${m.mealTag}" readings`}
+                  >
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{m.mealTag}</div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--ink3)' }}>{m.slotLabel} · {m.count} logs · {m.inRangePct}% in range</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--ink3)' }}>{m.slotLabel} · {m.count} logs · {m.inRangePct}% in range →</div>
                     </div>
                     <span className="chip in-range">{formatGlucose(m.average, unit)} {unit}</span>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </div>
@@ -264,13 +271,19 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
               </div>
               <div className="rows">
                 {mealImpact.spikeTriggers.map((m) => (
-                  <div key={`${m.slotLabel}-${m.mealTag}`} className="row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', gap: 10 }}>
+                  <Link
+                    key={`${m.slotLabel}-${m.mealTag}`}
+                    to={`/readings?search=${encodeURIComponent(m.mealTag)}`}
+                    className="row"
+                    style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 4px', gap: 10, borderRadius: 10 }}
+                    title={`View all "${m.mealTag}" readings`}
+                  >
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{m.mealTag}</div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--ink3)' }}>{m.slotLabel} · {m.count} logs · {m.deltaFromOverall >= 0 ? '+' : ''}{formatGlucose(m.deltaFromOverall, unit)} vs avg</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--ink3)' }}>{m.slotLabel} · {m.count} logs · {m.deltaFromOverall >= 0 ? '+' : ''}{formatGlucose(m.deltaFromOverall, unit)} vs avg →</div>
                     </div>
                     <span className="chip high">{formatGlucose(m.average, unit)} {unit}</span>
-                  </div>
+                  </Link>
                 ))}
               </div>
             </div>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Check, Download, History, Link2, MessageSquarePlus, Search, UserMinus, Users } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Check, Copy, Download, History, KeyRound, Link2, MessageSquarePlus, Search, UserMinus, Users } from 'lucide-react';
 import { apiRequest, ApiError, getStoredToken } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
@@ -34,7 +34,10 @@ export function DoctorDashboard() {
   const [inviteCode, setInviteCode] = useState('');
   const [linking, setLinking] = useState(false);
 
-  const [tab, setTab] = useState<'roster' | 'alerts' | 'audit'>('roster');
+  const [tab, setTab] = useState<'roster' | 'alerts' | 'audit' | 'security'>('roster');
+  const [curPw, setCurPw] = useState('');
+  const [newPw, setNewPw] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [detailPeriod, setDetailPeriod] = useState<'daily' | 'mtd' | 'prev_month'>('mtd');
   const [detail, setDetail] = useState<{
@@ -173,6 +176,48 @@ export function DoctorDashboard() {
     }
   };
 
+  const handleCopyPatientBrief = async () => {
+    if (!detail) return;
+    const mtd = detail.reports.mtd.stats;
+    const text = [
+      `Clinical Summary — ${detail.patient.fullName} (${detail.patient.email})`,
+      `Target Range: ${detail.patient.targetLow}–${detail.patient.targetHigh} mg/dL`,
+      `MTD Avg: ${mtd.average ?? '—'} mg/dL | High: ${mtd.highest ?? '—'} | Low: ${mtd.lowest ?? '—'} | Count: ${mtd.count}`,
+      `est. A1C (GMI): ${mtd.estimatedA1c ?? '—'}% | Time in Range: ${mtd.timeInRange.inRangePct}%`,
+      `Reviewed by: ${user?.fullName ?? 'Clinician'}`,
+    ].join('\n');
+    await navigator.clipboard.writeText(text).catch(() => undefined);
+    toast('Copied clinical brief to clipboard.', 'ok');
+  };
+
+  const handleDoctorChangePw = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwSaving(true);
+    try {
+      await apiRequest('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword: curPw, newPassword: newPw }),
+      });
+      setCurPw('');
+      setNewPw('');
+      toast('Doctor password updated.', 'ok');
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Could not update password.', 'error');
+    } finally {
+      setPwSaving(false);
+    }
+  };
+
+  const getRiskBadge = (p: DoctorPatientRow) => {
+    if (p.openAlerts >= 2 || (p.avg30d !== null && p.avg30d > 170)) {
+      return { key: 'critical', label: 'High Priority' };
+    }
+    if (p.openAlerts === 1 || (p.avg30d !== null && p.avg30d > 145)) {
+      return { key: 'high', label: 'Monitor' };
+    }
+    return { key: 'in-range', label: 'Low Risk' };
+  };
+
   const filteredPatients = patients.filter(
     (p) =>
       p.fullName.toLowerCase().includes(rosterSearch.trim().toLowerCase()) ||
@@ -202,6 +247,9 @@ export function DoctorDashboard() {
               </div>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+              <button type="button" className="nm-btn xs" onClick={handleCopyPatientBrief}>
+                <Copy size={12} /> Copy Brief
+              </button>
               <button type="button" className="nm-btn xs" onClick={() => handleExportPatientCsv(detail.patient.id, detail.patient.fullName)}>
                 <Download size={12} /> Export CSV
               </button>
@@ -342,6 +390,9 @@ export function DoctorDashboard() {
             <button type="button" onClick={() => setTab('audit')} className={tab === 'audit' ? 'active' : ''}>
               <History size={13} style={{ verticalAlign: -2, marginRight: 5 }} /> Audit Log
             </button>
+            <button type="button" onClick={() => setTab('security')} className={tab === 'security' ? 'active' : ''}>
+              <KeyRound size={13} style={{ verticalAlign: -2, marginRight: 5 }} /> Security
+            </button>
           </div>
 
           {tab === 'roster' && (
@@ -375,8 +426,12 @@ export function DoctorDashboard() {
                     <div className="kicker plain" style={{ fontSize: '0.6rem', color: 'var(--ink3)' }}>Latest</div>
                     <div className="tabular" style={{ fontWeight: 600, fontSize: '0.86rem' }}>{p.latestReading ? `${formatGlucose(p.latestReading.valueMgdl, unit)} (${p.latestReading.slot})` : '—'}</div>
                   </div>
-                  <div>
-                    {p.openAlerts > 0 ? <span className="chip critical">{p.openAlerts} open alert{p.openAlerts > 1 ? 's' : ''}</span> : <span className="chip in-range">Stable</span>}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                    {(() => {
+                      const risk = getRiskBadge(p);
+                      return <span className={`chip ${risk.key}`}>{risk.label}</span>;
+                    })()}
+                    {p.openAlerts > 0 && <span className="chip neutral">{p.openAlerts} alert{p.openAlerts > 1 ? 's' : ''}</span>}
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                     <button type="button" onClick={() => { setSelectedPatientId(p.id); setReadingsPage(1); }} className="nm-btn primary xs">Open chart</button>
@@ -420,6 +475,23 @@ export function DoctorDashboard() {
                 </div>
               ))}
             </div>
+          )}
+
+          {tab === 'security' && (
+            <form onSubmit={handleDoctorChangePw} style={{ maxWidth: 420, display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <span className="kicker plain" style={{ color: 'var(--ink2)' }}>Update Clinician Password</span>
+              <div className="field">
+                <label htmlFor="doc-cur-pw">Current Password</label>
+                <input id="doc-cur-pw" type="password" className="input" value={curPw} onChange={(e) => setCurPw(e.target.value)} required />
+              </div>
+              <div className="field">
+                <label htmlFor="doc-new-pw">New Password</label>
+                <input id="doc-new-pw" type="password" className="input" minLength={8} placeholder="Minimum 8 characters" value={newPw} onChange={(e) => setNewPw(e.target.value)} required />
+              </div>
+              <button type="submit" disabled={pwSaving} className="nm-btn primary sm" style={{ alignSelf: 'flex-start' }}>
+                <KeyRound size={14} /> {pwSaving ? 'Updating...' : 'Update password'}
+              </button>
+            </form>
           )}
         </div>
       </div>

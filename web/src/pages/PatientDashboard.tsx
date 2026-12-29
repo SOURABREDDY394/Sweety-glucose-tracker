@@ -146,9 +146,18 @@ export function PatientDashboard({
               targetLow={targetLow}
               targetHigh={targetHigh}
             />
-            <button type="button" className="nm-btn primary sm" onClick={() => onLogSlot(SLOT_LIST.find((s) => !todaySlots[s]) ?? 'dinner', today)}>
-              <Plus size={14} /> Log next slot
-            </button>
+            {(() => {
+              const nextOpen = SLOT_LIST.find((s) => !todaySlots[s]);
+              return (
+                <button
+                  type="button"
+                  className="nm-btn primary sm"
+                  onClick={() => onLogSlot(nextOpen ?? 'fasting', today)}
+                >
+                  <Plus size={14} /> {nextOpen ? `Log ${SLOT_INFO[nextOpen].label}` : 'All 4 slots done'}
+                </button>
+              );
+            })()}
           </div>
 
           <div className="dash-slots-grid">

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Edit3, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { CsvImportModal } from '../components/CsvImportModal';
 import { apiRequest } from '../lib/api';
@@ -21,16 +22,23 @@ export function ReadingsLogPage({
 }: ReadingsLogPageProps) {
   const { user } = useAuth();
   const { unit, toast } = usePrefs();
+  const [searchParams] = useSearchParams();
 
   const [items, setItems] = useState<Reading[]>([]);
   const [page, setPage] = useState(1);
   const [limit] = useState(12);
   const [pagination, setPagination] = useState({ page: 1, limit: 12, total: 0, totalPages: 1 });
-  const [slot, setSlot] = useState<'all' | Slot>('all');
-  const [status, setStatus] = useState<'all' | 'low' | 'in_range' | 'high'>('all');
+  const [slot, setSlot] = useState<'all' | Slot>(() => {
+    const q = searchParams.get('slot');
+    return q && ['fasting', 'breakfast', 'lunch', 'dinner'].includes(q) ? (q as Slot) : 'all';
+  });
+  const [status, setStatus] = useState<'all' | 'low' | 'in_range' | 'high'>(() => {
+    const q = searchParams.get('status');
+    return q && ['low', 'in_range', 'high'].includes(q) ? (q as 'low' | 'in_range' | 'high') : 'all';
+  });
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
   const [sortBy, setSortBy] = useState<'date' | 'value' | 'slot'>('date');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [loading, setLoading] = useState(true);
