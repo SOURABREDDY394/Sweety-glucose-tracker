@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, ArrowLeft, Check, History, Link2, MessageSquarePlus, Users } from 'lucide-react';
-import { apiRequest, ApiError } from '../lib/api';
+import { AlertTriangle, ArrowLeft, Check, Download, History, Link2, MessageSquarePlus, Search, UserMinus, Users } from 'lucide-react';
+import { apiRequest, ApiError, getStoredToken } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 import { SLOT_INFO, formatGlucose, formatShortDate, formatTimeAgo, getGlucoseStatus } from '../lib/units';
@@ -28,6 +28,7 @@ export function DoctorDashboard() {
   const { unit, toast } = usePrefs();
 
   const [patients, setPatients] = useState<DoctorPatientRow[]>([]);
+  const [rosterSearch, setRosterSearch] = useState('');
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [auditLogs, setAuditLogs] = useState<Array<{ id: string; action: string; actorName: string | null; targetName: string | null; createdAt: string }>>([]);
   const [inviteCode, setInviteCode] = useState('');
@@ -133,6 +134,52 @@ export function DoctorDashboard() {
     }
   };
 
+  const handleUnlinkPatient = async (pid: string, name: string) => {
+    if (!window.confirm(`Unlink ${name} from your clinic roster?`)) return;
+    try {
+      await apiRequest(`/doctor/patients/${pid}`, { method: 'DELETE' });
+      toast(`Unlinked ${name}.`, 'ok');
+      if (selectedPatientId === pid) {
+        setSelectedPatientId(null);
+        setDetail(null);
+      }
+      void loadConsole();
+    } catch {
+      toast('Could not unlink patient.', 'error');
+    }
+  };
+
+  const handleExportPatientCsv = async (pid: string, name: string) => {
+    try {
+      const apiBase = import.meta.env.VITE_API_URL || '/api';
+      const token = getStoredToken();
+      const res = await fetch(`${apiBase}/doctor/patients/${pid}/export`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        credentials: 'include',
+      });
+      if (!res.ok) throw new Error('Export failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sweety-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast(`Exported CSV for ${name}.`, 'ok');
+    } catch {
+      toast('Failed to export patient CSV.', 'error');
+    }
+  };
+
+  const filteredPatients = patients.filter(
+    (p) =>
+      p.fullName.toLowerCase().includes(rosterSearch.trim().toLowerCase()) ||
+      p.email.toLowerCase().includes(rosterSearch.trim().toLowerCase()) ||
+      (p.inviteCode ?? '').toLowerCase().includes(rosterSearch.trim().toLowerCase()),
+  );
+
   const openAlertsCount = alerts.filter((a) => !a.acknowledged).length;
 
   if (selectedPatientId && detail) {
@@ -154,10 +201,18 @@ export function DoctorDashboard() {
                 {detail.patient.email} · Target {detail.patient.targetLow}–{detail.patient.targetHigh} mg/dL
               </div>
             </div>
-            <div className="seg">
-              {([['daily', 'Daily'], ['mtd', 'MTD'], ['prev_month', 'Prev Month']] as const).map(([k, lbl]) => (
-                <button key={k} type="button" onClick={() => setDetailPeriod(k)} className={detailPeriod === k ? 'active' : ''}>{lbl}</button>
-              ))}
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+              <button type="button" className="nm-btn xs" onClick={() => handleExportPatientCsv(detail.patient.id, detail.patient.fullName)}>
+                <Download size={12} /> Export CSV
+              </button>
+              <button type="button" className="nm-btn xs" style={{ color: 'var(--high)' }} onClick={() => handleUnlinkPatient(detail.patient.id, detail.patient.fullName)}>
+                <UserMinus size={12} /> Unlink
+              </button>
+              <div className="seg">
+                {([['daily', 'Daily'], ['mtd', 'MTD'], ['prev_month', 'Prev Month']] as const).map(([k, lbl]) => (
+                  <button key={k} type="button" onClick={() => setDetailPeriod(k)} className={detailPeriod === k ? 'active' : ''}>{lbl}</button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -276,7 +331,7 @@ export function DoctorDashboard() {
           </div>
         </div>
 
-        <div style={{ marginTop: 24 }}>
+        <div style={{ marginTop: 24, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <div className="seg">
             <button type="button" onClick={() => setTab('roster')} className={tab === 'roster' ? 'active' : ''}>
               <Users size={13} style={{ verticalAlign: -2, marginRight: 5 }} /> Roster ({patients.length})
@@ -288,12 +343,19 @@ export function DoctorDashboard() {
               <History size={13} style={{ verticalAlign: -2, marginRight: 5 }} /> Audit Log
             </button>
           </div>
+
+          {tab === 'roster' && (
+            <div className="nm-search-pill" style={{ minWidth: 230 }}>
+              <Search size={14} color="var(--ink3)" />
+              <input type="text" placeholder="Filter patients or code..." value={rosterSearch} onChange={(e) => setRosterSearch(e.target.value)} />
+            </div>
+          )}
         </div>
 
         <div className="nm-card" style={{ marginTop: 20 }}>
           {tab === 'roster' && (
             <div className="rows" style={{ borderTop: 0 }}>
-              {patients.map((p) => (
+              {filteredPatients.map((p) => (
                 <div key={p.id} className="row" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 14, alignItems: 'center', padding: '16px 0' }}>
                   <div>
                     <div style={{ fontWeight: 700, fontSize: '1.08rem' }}>{p.fullName}</div>

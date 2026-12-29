@@ -307,3 +307,67 @@ export async function getDoctorAuditLogs(doctorId: string) {
     createdAt: r.created_at instanceof Date ? r.created_at.toISOString() : String(r.created_at),
   }));
 }
+
+export async function revokeDoctorPatientLink(
+  doctorId: string,
+  patientId: string,
+  actorId: string,
+) {
+  const res = await query(
+    `UPDATE doctor_patients SET status = 'revoked'
+     WHERE doctor_id = $1 AND patient_id = $2 AND status = 'active'
+     RETURNING id`,
+    [doctorId, patientId],
+  );
+  if (res.rowCount === 0) {
+    throw new AppError(404, 'Active doctor-patient link not found', 'NOT_FOUND');
+  }
+  await writeAuditLog({
+    actorId,
+    targetUserId: patientId,
+    action: 'doctor.patient_unlinked',
+    metadata: { doctorId },
+  });
+  return { unlinked: true };
+}
+
+export async function exportDoctorPatientCsv(doctorId: string, patientId: string) {
+  const patient = await assertDoctorLinkedToPatient(doctorId, patientId);
+  const res = await query<{
+    reading_date: string | Date;
+    slot: string;
+    value_mgdl: number;
+    meal_tag: string | null;
+    notes: string | null;
+    recorded_at: string | Date;
+  }>(
+    `SELECT reading_date, slot, value_mgdl, meal_tag, notes, recorded_at
+     FROM glucose_readings WHERE user_id = $1
+     ORDER BY reading_date DESC, recorded_at DESC`,
+    [patientId],
+  );
+  const esc = (v: unknown) => {
+    const s = v === null || v === undefined ? '' : String(v);
+    return s.includes(',') || s.includes('"') || s.includes('\n')
+      ? `"${s.replace(/"/g, '""')}"`
+      : s;
+  };
+  const header = 'date,slot,value_mgdl,value_mmol_l,meal_tag,notes,recorded_at';
+  const lines = res.rows.map((r) => {
+    const d = r.reading_date instanceof Date ? r.reading_date.toISOString().slice(0, 10) : String(r.reading_date).slice(0, 10);
+    const mmol = (Number(r.value_mgdl) / 18.0182).toFixed(1);
+    const ts = r.recorded_at instanceof Date ? r.recorded_at.toISOString() : String(r.recorded_at);
+    return [esc(d), esc(r.slot), esc(r.value_mgdl), esc(mmol), esc(r.meal_tag), esc(r.notes), esc(ts)].join(',');
+  });
+  await writeAuditLog({
+    actorId: doctorId,
+    targetUserId: patientId,
+    action: 'doctor.exported_csv',
+    metadata: { rows: res.rows.length },
+  });
+  const slug = patient.full_name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return {
+    filename: `sweety-${slug}-${new Date().toISOString().slice(0, 10)}.csv`,
+    csv: [`# Patient: ${patient.full_name} (${patient.email}) | Rows: ${res.rows.length}`, header, ...lines].join('\n'),
+  };
+}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Check, Edit3, Flame, Plus, RefreshCw, Stethoscope } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Edit3, Flame, Plus, RefreshCw, Stethoscope, Trash2 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
@@ -83,6 +83,17 @@ export function PatientDashboard({
       toast('Alert acknowledged.', 'ok');
     } catch {
       toast('Could not acknowledge alert.', 'error');
+    }
+  };
+
+  const handleDeleteSlot = async (entry: Reading) => {
+    if (!window.confirm(`Delete ${SLOT_INFO[entry.slot].label} reading (${entry.valueMgdl} mg/dL)?`)) return;
+    try {
+      await apiRequest(`/readings/${entry.id}`, { method: 'DELETE' });
+      toast(`Deleted ${SLOT_INFO[entry.slot].label} reading.`, 'ok');
+      void loadData();
+    } catch {
+      toast('Could not delete reading.', 'error');
     }
   };
 
@@ -170,9 +181,14 @@ export function PatientDashboard({
                   </div>
 
                   {entry ? (
-                    <button type="button" className="nm-btn xs" onClick={() => onEditReading(entry)} style={{ width: '100%' }}>
-                      <Edit3 size={12} /> Edit entry
-                    </button>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button type="button" className="nm-btn xs" onClick={() => onEditReading(entry)} style={{ flex: 1 }}>
+                        <Edit3 size={12} /> Edit entry
+                      </button>
+                      <button type="button" className="nm-icon-btn sm" title="Delete reading" aria-label="Delete reading" onClick={() => handleDeleteSlot(entry)} style={{ color: 'var(--high)', width: 30, height: 30 }}>
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
                   ) : (
                     <button type="button" className="nm-btn primary xs" onClick={() => onLogSlot(slot, today)} style={{ width: '100%' }}>
                       <Plus size={13} /> Log {info.short}

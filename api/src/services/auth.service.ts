@@ -216,3 +216,108 @@ export async function regenerateInviteCode(userId: string): Promise<string> {
   }
   return res.rows[0].invite_code;
 }
+
+export async function changeUserPassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+) {
+  const res = await query<{ password_hash: string }>(
+    'SELECT password_hash FROM users WHERE id = $1',
+    [userId],
+  );
+  const row = res.rows[0];
+  if (!row) {
+    throw new AppError(404, 'Account not found', 'NOT_FOUND');
+  }
+  const ok = await bcrypt.compare(currentPassword, row.password_hash);
+  if (!ok) {
+    throw new AppError(401, 'Current password is incorrect', 'INVALID_PASSWORD');
+  }
+  if (currentPassword === newPassword) {
+    throw new AppError(400, 'New password must be different from current password', 'VALIDATION_ERROR');
+  }
+  const nextHash = await bcrypt.hash(newPassword, env.BCRYPT_ROUNDS);
+  await query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2', [
+    nextHash,
+    userId,
+  ]);
+  await writeAuditLog({
+    actorId: userId,
+    targetUserId: userId,
+    action: 'auth.password_changed',
+  });
+  return { ok: true };
+}
+
+export async function createPasswordResetToken(emailRaw: string) {
+  const email = emailRaw.trim().toLowerCase();
+  const res = await query<{ id: string; email: string }>(
+    'SELECT id, email FROM users WHERE email = $1',
+    [email],
+  );
+  const user = res.rows[0];
+  if (!user) {
+    // Do not leak account existence
+    return { ok: true, message: 'If an account matches that email, a reset link has been generated.' };
+  }
+  const resetToken = jwt.sign(
+    { sub: user.id, type: 'password_reset' },
+    env.JWT_SECRET,
+    { expiresIn: '15m' },
+  );
+  await writeAuditLog({
+    actorId: user.id,
+    targetUserId: user.id,
+    action: 'auth.password_reset_requested',
+  });
+  return {
+    ok: true,
+    message: 'Password reset token generated (valid 15 minutes).',
+    // No SMTP server configured in this deployment — returned directly so the reset flow can be exercised live
+    resetToken,
+  };
+}
+
+export async function resetPasswordWithToken(resetToken: string, newPassword: string) {
+  let decoded: { sub: string; type: string };
+  try {
+    decoded = jwt.verify(resetToken, env.JWT_SECRET) as { sub: string; type: string };
+  } catch {
+    throw new AppError(400, 'Reset token is invalid or has expired', 'INVALID_RESET_TOKEN');
+  }
+  if (decoded.type !== 'password_reset') {
+    throw new AppError(400, 'Invalid reset token', 'INVALID_RESET_TOKEN');
+  }
+  const nextHash = await bcrypt.hash(newPassword, env.BCRYPT_ROUNDS);
+  const upd = await query('UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2 RETURNING id', [
+    nextHash,
+    decoded.sub,
+  ]);
+  if (!upd.rows[0]) {
+    throw new AppError(404, 'Account not found', 'NOT_FOUND');
+  }
+  await writeAuditLog({
+    actorId: decoded.sub,
+    targetUserId: decoded.sub,
+    action: 'auth.password_reset_completed',
+  });
+  return { ok: true };
+}
+
+export async function deleteUserAccount(userId: string, password: string) {
+  const res = await query<{ password_hash: string }>(
+    'SELECT password_hash FROM users WHERE id = $1',
+    [userId],
+  );
+  const row = res.rows[0];
+  if (!row) {
+    throw new AppError(404, 'Account not found', 'NOT_FOUND');
+  }
+  const valid = await bcrypt.compare(password, row.password_hash);
+  if (!valid) {
+    throw new AppError(401, 'Password is incorrect', 'INVALID_PASSWORD');
+  }
+  await query('DELETE FROM users WHERE id = $1', [userId]);
+  return { deleted: true };
+}

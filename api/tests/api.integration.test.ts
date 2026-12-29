@@ -224,4 +224,55 @@ describe('Sweety API integration (real Postgres via PGlite)', () => {
     const second = await seedDatabase(ctx.db);
     expect(second.readingsInserted).toBe(0); // idempotent!
   });
+
+  it('supports password change, forgot/reset token flow, doctor CSV export, and link revocation', async () => {
+    // Wrong current password rejected
+    const badChange = await request(ctx.app)
+      .post('/api/auth/change-password')
+      .set('Authorization', `Bearer ${patientToken}`)
+      .send({ currentPassword: 'WrongPassword!', newPassword: 'NewSecurePassword123!' });
+    expect(badChange.status).toBe(401);
+
+    // Valid password change
+    const okChange = await request(ctx.app)
+      .post('/api/auth/change-password')
+      .set('Authorization', `Bearer ${patientToken}`)
+      .send({ currentPassword: 'SecurePassword123!', newPassword: 'NewSecurePassword123!' });
+    expect(okChange.status).toBe(200);
+
+    // Forgot + reset password flow
+    const forgot = await request(ctx.app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'alice@example.com' });
+    expect(forgot.status).toBe(200);
+    expect(forgot.body.resetToken).toBeTruthy();
+
+    const reset = await request(ctx.app)
+      .post('/api/auth/reset-password')
+      .send({ resetToken: forgot.body.resetToken, newPassword: 'ResetPassword456!' });
+    expect(reset.status).toBe(200);
+
+    const loginAfter = await request(ctx.app)
+      .post('/api/auth/login')
+      .send({ email: 'alice@example.com', password: 'ResetPassword456!' });
+    expect(loginAfter.status).toBe(200);
+
+    // Doctor CSV export for linked patient
+    const csvRes = await request(ctx.app)
+      .get(`/api/doctor/patients/${patientId}/export`)
+      .set('Authorization', `Bearer ${doctorToken}`);
+    expect(csvRes.status).toBe(200);
+    expect(csvRes.text).toContain('value_mgdl');
+
+    // Doctor unlinks patient -> subsequent access blocked (403)
+    const unlink = await request(ctx.app)
+      .delete(`/api/doctor/patients/${patientId}`)
+      .set('Authorization', `Bearer ${doctorToken}`);
+    expect(unlink.status).toBe(200);
+
+    const blocked = await request(ctx.app)
+      .get(`/api/doctor/patients/${patientId}/overview`)
+      .set('Authorization', `Bearer ${doctorToken}`);
+    expect(blocked.status).toBe(403);
+  });
 });

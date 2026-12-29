@@ -5,6 +5,8 @@ import { asyncHandler } from '../middleware/error.js';
 import {
   getDoctorPatients,
   linkPatientByInviteCode,
+  revokeDoctorPatientLink,
+  exportDoctorPatientCsv,
   getDoctorPatientOverview,
   getDoctorPatientReadings,
   addCareNote,
@@ -86,5 +88,25 @@ doctorRouter.get(
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const items = await getDoctorAuditLogs(req.user!.id);
     res.json({ items });
+  }),
+);
+
+doctorRouter.delete(
+  '/patients/:patientId',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const patientId = z.string().uuid().parse(req.params.patientId);
+    const result = await revokeDoctorPatientLink(req.user!.id, patientId, req.user!.id);
+    res.json(result);
+  }),
+);
+
+doctorRouter.get(
+  '/patients/:patientId/export',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const patientId = z.string().uuid().parse(req.params.patientId);
+    const { filename, csv } = await exportDoctorPatientCsv(req.user!.id, patientId);
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(csv);
   }),
 );

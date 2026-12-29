@@ -1,19 +1,30 @@
 import { useEffect, useState } from 'react';
-import { Copy, RefreshCw, Save, Stethoscope } from 'lucide-react';
-import { apiRequest } from '../lib/api';
+import { useNavigate } from 'react-router-dom';
+import { Copy, KeyRound, RefreshCw, Save, Stethoscope, Trash2, UserMinus } from 'lucide-react';
+import { apiRequest, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 import { formatTimeAgo } from '../lib/units';
 import type { CareNote, User } from '../lib/types';
 
 export function CareTeamPage() {
-  const { user, doctors, setUser, refreshUser } = useAuth();
+  const { user, doctors, setUser, refreshUser, logout } = useAuth();
   const { toast, setUnit } = usePrefs();
+  const navigate = useNavigate();
+
   const [notes, setNotes] = useState<CareNote[]>([]);
+  const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [targetLow, setTargetLow] = useState(user?.targetLow ?? 70);
   const [targetHigh, setTargetHigh] = useState(user?.targetHigh ?? 180);
   const [prefUnit, setPrefUnit] = useState<'mg/dL' | 'mmol/L'>(user?.unitPreference ?? 'mg/dL');
   const [saving, setSaving] = useState(false);
+
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     void apiRequest<{ items: CareNote[] }>('/reports/care-notes')
@@ -37,31 +48,79 @@ export function CareTeamPage() {
     }
   };
 
+  const handleUnlinkDoctor = async (doctorId: string, name: string) => {
+    if (!window.confirm(`Revoke access for ${name}? They will no longer be able to view your readings.`)) return;
+    try {
+      await apiRequest(`/auth/doctors/${doctorId}`, { method: 'DELETE' });
+      toast(`Revoked access for ${name}`, 'ok');
+      void refreshUser();
+    } catch {
+      toast('Could not revoke doctor access.', 'error');
+    }
+  };
+
   const handleSavePrefs = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
       const res = await apiRequest<{ user: User }>('/auth/me', {
         method: 'PATCH',
-        body: JSON.stringify({ targetLow, targetHigh, unitPreference: prefUnit }),
+        body: JSON.stringify({ fullName: fullName.trim(), targetLow, targetHigh, unitPreference: prefUnit }),
       });
       setUser(res.user);
       setUnit(res.user.unitPreference);
       void refreshUser();
-      toast('Targets saved.', 'ok');
-    } catch {
-      toast('Target low must be lower than target high.', 'error');
+      toast('Profile & clinical targets saved.', 'ok');
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Target low must be lower than target high.', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwSaving(true);
+    try {
+      await apiRequest('/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      setCurrentPassword('');
+      setNewPassword('');
+      toast('Password updated successfully.', 'ok');
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Could not update password.', 'error');
+    } finally {
+      setPwSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!window.confirm('Permanently delete your account and all glucose readings? This cannot be undone.')) return;
+    setDeleting(true);
+    try {
+      await apiRequest('/auth/me', {
+        method: 'DELETE',
+        body: JSON.stringify({ password: deletePassword }),
+      });
+      toast('Account deleted.', 'info');
+      await logout();
+      navigate('/');
+    } catch (err) {
+      toast(err instanceof ApiError ? err.message : 'Password is incorrect.', 'error');
+    } finally {
+      setDeleting(false);
     }
   };
 
   return (
     <section style={{ paddingTop: 30, paddingBottom: 56 }}>
       <div className="wrap">
-        <span className="kicker">Care Team &amp; Targets</span>
+        <span className="kicker">Care Team &amp; Profile</span>
         <h1 className="t-h2" style={{ marginTop: 10 }}>
-          Share with <span className="muted">your doctor.</span>
+          Care &amp; <span className="muted">account settings.</span>
         </h1>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: 22, marginTop: 28 }}>
@@ -84,7 +143,11 @@ export function CareTeamPage() {
           </div>
 
           <form onSubmit={handleSavePrefs} className="nm-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <span className="kicker plain" style={{ color: 'var(--ink2)' }}>Personal Clinical Targets</span>
+            <span className="kicker plain" style={{ color: 'var(--ink2)' }}>Profile &amp; Clinical Targets</span>
+            <div className="field">
+              <label htmlFor="p-name">Full Name</label>
+              <input id="p-name" type="text" className="input" value={fullName} onChange={(e) => setFullName(e.target.value)} minLength={2} required />
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="field">
                 <label htmlFor="t-low">Target Low (mg/dL)</label>
@@ -103,11 +166,12 @@ export function CareTeamPage() {
               </select>
             </div>
             <button type="submit" disabled={saving} className="nm-btn primary sm" style={{ marginTop: 4 }}>
-              <Save size={14} /> {saving ? 'Saving...' : 'Save preferences'}
+              <Save size={14} /> {saving ? 'Saving...' : 'Save profile & targets'}
             </button>
           </form>
         </div>
 
+        {/* Linked Doctors */}
         <div className="nm-card" style={{ marginTop: 24 }}>
           <h2 style={{ margin: '0 0 12px', fontSize: '1.35rem', fontWeight: 800 }}>Linked Doctors ({doctors.length})</h2>
           <div className="rows">
@@ -120,12 +184,23 @@ export function CareTeamPage() {
                     <div style={{ fontSize: '0.8rem', color: 'var(--ink2)' }}>{d.specialty || 'Physician'} · {d.email}</div>
                   </div>
                 </div>
-                <span className="chip in-range">Active · {formatTimeAgo(d.linkedAt)}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span className="chip in-range">Active · {formatTimeAgo(d.linkedAt)}</span>
+                  <button type="button" className="nm-btn xs" style={{ color: 'var(--high)' }} onClick={() => handleUnlinkDoctor(d.id, d.fullName)}>
+                    <UserMinus size={12} /> Revoke
+                  </button>
+                </div>
               </div>
             ))}
+            {doctors.length === 0 && (
+              <p style={{ color: 'var(--ink2)', fontSize: '0.9rem', padding: '12px 0', margin: 0 }}>
+                No doctors linked yet. Share your invite code ({user?.inviteCode}) to connect your clinician.
+              </p>
+            )}
           </div>
         </div>
 
+        {/* Care Notes */}
         <div className="nm-card" style={{ marginTop: 22 }}>
           <h2 style={{ margin: '0 0 12px', fontSize: '1.35rem', fontWeight: 800 }}>Clinical Care Notes ({notes.length})</h2>
           <div className="rows">
@@ -138,7 +213,44 @@ export function CareTeamPage() {
                 <div style={{ fontSize: '0.94rem', lineHeight: 1.5 }}>{n.body}</div>
               </div>
             ))}
+            {notes.length === 0 && (
+              <p style={{ color: 'var(--ink2)', fontSize: '0.9rem', padding: '12px 0', margin: 0 }}>
+                No doctor care notes yet.
+              </p>
+            )}
           </div>
+        </div>
+
+        {/* Security & Account Danger Zone */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: 22, marginTop: 22 }}>
+          <form onSubmit={handleChangePassword} className="nm-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <span className="kicker plain" style={{ color: 'var(--ink2)' }}>Security · Change Password</span>
+            <div className="field">
+              <label htmlFor="cur-pw">Current Password</label>
+              <input id="cur-pw" type="password" className="input" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="new-pw">New Password</label>
+              <input id="new-pw" type="password" className="input" minLength={8} placeholder="Minimum 8 characters" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} required />
+            </div>
+            <button type="submit" disabled={pwSaving} className="nm-btn sm">
+              <KeyRound size={14} /> {pwSaving ? 'Updating...' : 'Update password'}
+            </button>
+          </form>
+
+          <form onSubmit={handleDeleteAccount} className="nm-card inset" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <span className="kicker plain" style={{ color: 'var(--high)' }}>Danger Zone</span>
+            <p style={{ margin: 0, fontSize: '0.86rem', color: 'var(--ink2)' }}>
+              Permanently delete your Sweety account and all associated glucose readings, alerts, and care notes.
+            </p>
+            <div className="field">
+              <label htmlFor="del-pw">Confirm Password</label>
+              <input id="del-pw" type="password" className="input" placeholder="Enter your password to confirm" value={deletePassword} onChange={(e) => setDeletePassword(e.target.value)} required />
+            </div>
+            <button type="submit" disabled={deleting} className="nm-btn sm" style={{ color: 'var(--high)' }}>
+              <Trash2 size={14} /> {deleting ? 'Deleting...' : 'Delete account permanently'}
+            </button>
+          </form>
         </div>
       </div>
     </section>

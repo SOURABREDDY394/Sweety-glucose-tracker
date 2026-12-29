@@ -12,6 +12,7 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
   const { unit, toast } = usePrefs();
   const today = todayLocalIso();
 
+  const [anchorDate, setAnchorDate] = useState(today);
   const [overview, setOverview] = useState<{ daily: ReportSummary; mtd: ReportSummary; prevMonth: ReportSummary } | null>(null);
   const [activePeriod, setActivePeriod] = useState<'daily' | 'mtd' | 'prev_month'>('mtd');
   const [exportsList, setExportsList] = useState<ExportJob[]>([]);
@@ -23,7 +24,7 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
   const loadAll = useCallback(async () => {
     try {
       const [ov, ex, hl] = await Promise.all([
-        apiRequest<{ daily: ReportSummary; mtd: ReportSummary; prevMonth: ReportSummary }>(`/reports/overview?date=${today}`),
+        apiRequest<{ daily: ReportSummary; mtd: ReportSummary; prevMonth: ReportSummary }>(`/reports/overview?date=${anchorDate}`),
         apiRequest<{ items: ExportJob[] }>('/jobs/exports'),
         apiRequest<HealthInfo>('/health'),
       ]);
@@ -33,7 +34,7 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
     } catch {
       toast('Could not load reports.', 'error');
     }
-  }, [today, toast]);
+  }, [anchorDate, toast]);
 
   useEffect(() => {
     void loadAll();
@@ -81,7 +82,16 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
             </h1>
           </div>
 
-          <div className="no-print" style={{ display: 'flex', gap: 10 }}>
+          <div className="no-print" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+            <input
+              type="date"
+              aria-label="Report anchor date"
+              className="input mono"
+              max={today}
+              value={anchorDate}
+              onChange={(e) => setAnchorDate(e.target.value || today)}
+              style={{ width: 148, padding: '7px 12px', fontSize: '0.8rem', borderRadius: 999 }}
+            />
             <button type="button" onClick={handleQueueDigest} className="nm-btn sm"><Sparkles size={14} /> Queue digest</button>
             <button type="button" onClick={() => window.print()} className="nm-btn dark sm"><Printer size={14} /> Print PDF</button>
           </div>

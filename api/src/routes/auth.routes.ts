@@ -8,8 +8,12 @@ import {
   loginUser,
   refreshAccessToken,
   regenerateInviteCode,
+  changeUserPassword,
+  createPasswordResetToken,
+  resetPasswordWithToken,
+  deleteUserAccount,
 } from '../services/auth.service.js';
-import { getPatientDoctors } from '../services/doctor.service.js';
+import { getPatientDoctors, revokeDoctorPatientLink } from '../services/doctor.service.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { rateLimit } from '../middleware/rateLimit.js';
 import { asyncHandler, AppError } from '../middleware/error.js';
@@ -145,5 +149,67 @@ authRouter.post(
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const inviteCode = await regenerateInviteCode(req.user!.id);
     res.json({ inviteCode });
+  }),
+);
+
+authRouter.post(
+  '/change-password',
+  requireAuth,
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const input = z
+      .object({
+        currentPassword: z.string().min(1, 'Current password is required'),
+        newPassword: z.string().min(8, 'New password must be at least 8 characters').max(128),
+      })
+      .parse(req.body);
+    const result = await changeUserPassword(req.user!.id, input.currentPassword, input.newPassword);
+    res.json(result);
+  }),
+);
+
+authRouter.post(
+  '/forgot-password',
+  rateLimit({ max: env.AUTH_RATE_LIMIT_MAX_REQUESTS, prefix: 'auth' }),
+  asyncHandler(async (req, res) => {
+    const { email } = z.object({ email: z.string().trim().email('Enter a valid email') }).parse(req.body);
+    const result = await createPasswordResetToken(email);
+    res.json(result);
+  }),
+);
+
+authRouter.post(
+  '/reset-password',
+  rateLimit({ max: env.AUTH_RATE_LIMIT_MAX_REQUESTS, prefix: 'auth' }),
+  asyncHandler(async (req, res) => {
+    const input = z
+      .object({
+        resetToken: z.string().min(10, 'Reset token is required'),
+        newPassword: z.string().min(8, 'Password must be at least 8 characters').max(128),
+      })
+      .parse(req.body);
+    const result = await resetPasswordWithToken(input.resetToken, input.newPassword);
+    res.json(result);
+  }),
+);
+
+authRouter.delete(
+  '/doctors/:doctorId',
+  requireAuth,
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const doctorId = z.string().uuid().parse(req.params.doctorId);
+    const result = await revokeDoctorPatientLink(doctorId, req.user!.id, req.user!.id);
+    res.json(result);
+  }),
+);
+
+authRouter.delete(
+  '/me',
+  requireAuth,
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const { password } = z.object({ password: z.string().min(1, 'Password is required to delete account') }).parse(req.body);
+    const result = await deleteUserAccount(req.user!.id, password);
+    res.clearCookie('sweety_token');
+    res.clearCookie('sweety_refresh');
+    res.json(result);
   }),
 );

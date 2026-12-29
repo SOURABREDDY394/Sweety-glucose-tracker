@@ -6,6 +6,7 @@ import { Topbar } from './components/Topbar';
 import { ReadingModal } from './components/ReadingModal';
 import { CommandPalette } from './components/CommandPalette';
 import { ToastStack } from './components/Toast';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
 import { PatientDashboard } from './pages/PatientDashboard';
@@ -202,6 +203,7 @@ function AppShell() {
           targetLow={user.targetLow}
           targetHigh={user.targetHigh}
           existingSlotsForDate={todaySlots}
+          onSwitchToEdit={(existing) => openEditReading(existing)}
         />
       )}
 
@@ -217,12 +219,14 @@ function AppShell() {
 
 export function App() {
   return (
-    <BrowserRouter>
-      <PrefsProvider>
-        <AuthProvider>
-          <AppShell />
-        </AuthProvider>
-      </PrefsProvider>
-    </BrowserRouter>
+    <ErrorBoundary>
+      <BrowserRouter>
+        <PrefsProvider>
+          <AuthProvider>
+            <AppShell />
+          </AuthProvider>
+        </PrefsProvider>
+      </BrowserRouter>
+    </ErrorBoundary>
   );
 }
