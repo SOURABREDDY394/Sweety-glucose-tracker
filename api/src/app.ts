@@ -4,6 +4,9 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import { corsOrigins, env } from './config/env.js';
+import { runMigrations } from './config/db.js';
+import { initRedis } from './config/redis.js';
+import { seedDatabase } from './db/seed.js';
 import { errorHandler } from './middleware/error.js';
 import { rateLimit } from './middleware/rateLimit.js';
 import { healthRouter } from './routes/health.routes.js';
@@ -39,6 +42,30 @@ export function createApp() {
 
   app.use('/api', rateLimit());
 
+  if (process.env.VERCEL) {
+    initRedis();
+    let dbInit: Promise<void> | null = null;
+    app.use('/api', (req, _res, next) => {
+      if (req.path === '/health' || !process.env.DATABASE_URL) {
+        return next();
+      }
+      if (!dbInit) {
+        dbInit = (async () => {
+          try {
+            await runMigrations();
+            if (process.env.AUTO_SEED_DEMO === 'true') {
+              await seedDatabase();
+            }
+          } catch (err) {
+            console.error('[vercel:db-init]', err instanceof Error ? err.message : err);
+            dbInit = null;
+          }
+        })();
+      }
+      dbInit.then(() => next()).catch(next);
+    });
+  }
+
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/readings', readingsRouter);
@@ -62,3 +89,6 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+const defaultApp = createApp();
+export default defaultApp;

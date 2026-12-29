@@ -16,7 +16,8 @@
     },
     "backend": {
       "root": "api",
-      "entrypoint": "src/vercel.ts",
+      "framework": "express",
+      "entrypoint": "src/app.ts",
       "installCommand": "npm install",
       "buildCommand": "npm run build"
     }
