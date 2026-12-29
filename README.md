@@ -1,9 +1,9 @@
 # Sweety — Blood Glucose Tracker & Clinical Logbook
 
-A full-stack, production-structured blood glucose tracking platform built with **Node.js, Express, PostgreSQL, React, Redis, BullMQ, and Docker** — featuring an editorial neo-brutalist UI, strict SQL & API validation, Daily / MTD / Previous Month clinical reporting, asynchronous export & alert queues, and a read-only Doctor care console.
+A full-stack, production-structured blood glucose tracking platform built with **Node.js, Express, PostgreSQL, React, Redis, BullMQ, and Docker** — designed around the tactile **Dial (`softui`)** alabaster/dark neumorphic hardware aesthetic with a real **draggable circular rotary glucose dial (`40–600 mg/dL`)**, strict SQL & API validation, Daily / MTD / Previous Month clinical reporting, asynchronous export & alert queues, and a read-only Doctor care console.
 
-> **Live Demo URL:** *(Add deployed URL here once pushed to Render/Railway/Vercel)*  
-> **Repository:** *(Add GitHub repository URL here)*
+> **Live Demo URL:** *(Add deployed Vercel URL here after importing this repo on Vercel)*  
+> **Repository:** https://github.com/SOURABREDDY394/Sweety-glucose-tracker
 
 ---
 
@@ -48,12 +48,19 @@ A full-stack, production-structured blood glucose tracking platform built with *
   - Patient invite-code linking flow (`SWT-XXXX`), triage roster sorted by open alerts, patient drill-down with charts & paginated readings, persistent clinical care notes, alert acknowledgment, and audit logging.
 
 ### Additional Polish Features
+- **Interactive Rotary `GlucoseDial`**: Drag the ring, tap `-`/`+`, or use arrow keys (`Shift` for ±10) to dial readings from `40` to `600 mg/dL` with live color-coded Low / In Range / Elevated status arcs and instant `mmol/L` conversion.
+- **Light & Dark Neumorphic Themes**: Sculpted alabaster (`#e7ebf2`) & anodized dark slate (`#1e222b`) live toggle in the topbar.
 - **Estimated HbA1c / GMI** (`3.31 + 0.02392 × avg_mgdl`), Median, SD, and **CV%** glycemic variability.
 - **`mg/dL` ↔ `mmol/L` live unit toggle** across the entire UI, charts, and exports.
 - **Command Palette** (`Ctrl+K` / `⌘+K`) & quick-log keyboard shortcut (`N`).
 - **Printable Clinical PDF summary** via dedicated `@media print` stylesheet.
 - **Personalized target range** editor (`targetLow` / `targetHigh`) per patient.
 - **Streak tracker** and daily `4/4` slot completion indicator.
+
+## Deployment (Vercel + Render)
+
+- **Frontend (`Vercel`):** Root `vercel.json` and `web/vercel.json` are pre-configured for SPA routing and Vite builds. Import `https://github.com/SOURABREDDY394/Sweety-glucose-tracker` on Vercel and set env var `VITE_API_URL=https://<your-api-host>/api`.
+- **Backend (`Render`):** One-click Blueprint [`render.yaml`](render.yaml) provisions PostgreSQL, Redis, the Express API, and the dedicated BullMQ Worker.
 
 ---
 
@@ -184,10 +191,19 @@ Coverage includes:
 
 ## Screenshots
 
+### Landing Hero & Interactive Rotary Glucose Dial (`/`)
+![Sweety Landing Hero](docs/screenshots/landing-hero.png)
+
+### Secure Sign-In & Role Autofill (`/auth`)
+![Sweety Auth Page](docs/screenshots/auth.png)
+
+### Dial-In Reading Modal (40–600 mg/dL, 4 Daily Slots)
+![Sweety Log Reading Modal](docs/screenshots/log-modal.png)
+
 ### Paginated Logbook (`/readings`)
 ![Sweety Paginated Logbook](docs/screenshots/logbook.png)
 
-### Doctor Read-Only Clinical View (`/doctor`)
+### Doctor Console (`/doctor`)
 ![Sweety Doctor Console](docs/screenshots/doctor-console.png)
 
 ---

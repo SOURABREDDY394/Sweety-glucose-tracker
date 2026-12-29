@@ -10,8 +10,8 @@ export function ToastStack() {
       className="toast-stack"
       style={{
         position: 'fixed',
-        bottom: 20,
-        right: 20,
+        top: 86,
+        right: 22,
         zIndex: 200,
         display: 'flex',
         flexDirection: 'column',
@@ -19,40 +19,41 @@ export function ToastStack() {
         maxWidth: 360,
       }}
     >
-      {toasts.map((t) => {
-        const bg =
-          t.tone === 'error' ? '#ffe0e6' : t.tone === 'info' ? '#ff7a2f' : '#7be0b0';
-        return (
-          <div
-            key={t.id}
-            role="status"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 12,
-              padding: '12px 15px',
-              borderRadius: 10,
-              border: '2px solid #160d12',
-              background: bg,
-              color: '#160d12',
-              boxShadow: '4px 4px 0 #160d12',
-              fontSize: '0.86rem',
-              fontWeight: 700,
-            }}
-          >
-            <span>{t.message}</span>
-            <button
-              type="button"
-              onClick={() => dismissToast(t.id)}
-              aria-label="Dismiss"
-              style={{ background: 'none', border: 0, cursor: 'pointer', color: '#160d12', padding: 2 }}
-            >
-              <X size={14} />
-            </button>
-          </div>
-        );
-      })}
+      {toasts.map((t) => (
+        <div
+          key={t.id}
+          role="status"
+          className="nm-card sm"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            padding: '11px 16px',
+            borderRadius: 999,
+            background: t.tone === 'error' ? 'var(--high-soft)' : 'var(--surface)',
+            color: t.tone === 'error' ? 'var(--high)' : 'var(--ink)',
+            fontSize: '0.84rem',
+            fontWeight: 700,
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <span
+              style={{
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: t.tone === 'error' ? 'var(--high)' : t.tone === 'info' ? 'var(--acc)' : 'var(--ok)',
+                flexShrink: 0,
+              }}
+            />
+            {t.message}
+          </span>
+          <button type="button" onClick={() => dismissToast(t.id)} aria-label="Dismiss" style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--ink2)' }}>
+            <X size={13} />
+          </button>
+        </div>
+      ))}
     </div>
   );
 }

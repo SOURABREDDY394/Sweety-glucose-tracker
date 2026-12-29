@@ -1,16 +1,17 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, ShieldCheck, Stethoscope, User } from 'lucide-react';
+import { ArrowRight, Moon, ShieldCheck, Stethoscope, Sun, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 import { ApiError } from '../lib/api';
+import { GlucoseDial } from '../components/GlucoseDial';
 
 export function AuthPage() {
   const [params] = useSearchParams();
   const initialMode = params.get('mode') === 'register' ? 'register' : 'login';
 
   const { login, register } = useAuth();
-  const { toast } = usePrefs();
+  const { toast, theme, toggleTheme, unit } = usePrefs();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
@@ -19,6 +20,7 @@ export function AuthPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [specialty, setSpecialty] = useState('Endocrinology');
+  const [demoVal, setDemoVal] = useState(112);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,164 +57,94 @@ export function AuthPage() {
       toast(`Welcome back, ${displayName}!`, 'ok');
       navigate(user.role === 'doctor' ? '/doctor' : '/dashboard');
     } catch (err) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-      } else {
-        setError('Could not reach the Sweety API. Ensure the backend server is running.');
-      }
+      setError(err instanceof ApiError ? err.message : 'Could not reach the Sweety API.');
     } finally {
       setSubmitting(false);
     }
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(360px, 1fr))' }}>
-      {/* Left Plum Editorial Panel */}
-      <div
-        className="band-plum"
-        style={{
-          padding: 'clamp(28px, 4.5vw, 56px)',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          backgroundImage:
-            'radial-gradient(circle at 80% 25%, rgba(255,158,216,0.25), transparent 46%), radial-gradient(circle at 10% 95%, rgba(255,122,47,0.24), transparent 44%)',
-        }}
-      >
-        <div>
-          <Link to="/" className="topbar-brand" style={{ fontSize: '2.2rem' }}>
-            Sweety<sup>04</sup>
-          </Link>
-          <div style={{ marginTop: 'clamp(36px, 8vw, 96px)' }}>
-            <span className="section-mark">
-              <span className="num">AU</span>
-              <span className="lbl">Secured Access</span>
-            </span>
-            <h1 style={{ margin: 0, fontSize: 'clamp(2.5rem, 5.2vw, 4.6rem)', fontWeight: 800, lineHeight: 0.9, letterSpacing: '-0.055em' }}>
-              Your glucose <span className="serif-i" style={{ color: 'var(--accent)', fontWeight: 400 }}>ledger,</span>
-              <br />
-              always live.
-            </h1>
-            <p style={{ marginTop: 18, maxWidth: 420, color: 'var(--dim)', lineHeight: 1.5 }}>
-              Protected with 12-round bcrypt hashing, signed JWT access &amp; refresh tokens,
-              Redis-backed rate limiting, and strict Patient / Doctor RBAC.
-            </p>
-          </div>
-        </div>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <header className="topbar">
+        <Link to="/" className="topbar-brand">
+          <span className="brand-orb" aria-hidden="true" />
+          <span>Sweety</span>
+        </Link>
+        <button type="button" onClick={toggleTheme} className="nm-icon-btn" aria-label="Toggle theme">
+          {theme === 'light' ? <Sun size={17} /> : <Moon size={17} />}
+        </button>
+      </header>
 
-        {/* One-click seeded demo accounts */}
-        <div style={{ marginTop: 40, borderTop: '1.5px solid var(--line-dark)', paddingTop: 22 }}>
-          <div className="mono-label" style={{ opacity: 0.72, marginBottom: 12 }}>
-            Seeded Demo Accounts (click to autofill)
-          </div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-            <button
-              type="button"
-              onClick={() => handleQuickFill('patient')}
-              className="btn-outline"
-              style={{ borderColor: 'var(--mint)', color: 'var(--mint)' }}
-            >
-              <User size={14} /> Patient · sourab@sweety.health
-            </button>
-            <button
-              type="button"
-              onClick={() => handleQuickFill('doctor')}
-              className="btn-outline"
-              style={{ borderColor: 'var(--pink)', color: 'var(--pink)' }}
-            >
-              <Stethoscope size={14} /> Doctor · doctor@sweety.health
-            </button>
-          </div>
-          <div className="mono" style={{ fontSize: '0.68rem', opacity: 0.56, marginTop: 10 }}>
-            Password: Password123! · Run <code>npm run db:seed</code> to populate 68 days of readings.
-          </div>
-        </div>
-      </div>
-
-      {/* Right Warm Paper Form */}
-      <div
-        className="band-paper"
+      <main
+        className="wrap"
         style={{
-          padding: 'clamp(28px, 4.5vw, 60px)',
-          display: 'flex',
+          flex: 1,
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(330px, 1fr))',
+          gap: 'clamp(28px, 5vw, 72px)',
           alignItems: 'center',
-          justifyContent: 'center',
+          paddingTop: 28,
+          paddingBottom: 48,
         }}
       >
-        <div style={{ width: '100%', maxWidth: 440 }}>
-          {/* Mode Tabs */}
-          <div style={{ display: 'flex', gap: 24, borderBottom: '2px solid var(--coal)', paddingBottom: 12, marginBottom: 28 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 18 }}>
+          <span className="kicker">Secure Access · bcrypt + JWT</span>
+          <h1 className="t-h2">
+            Your glucose ledger, <span className="muted">always live.</span>
+          </h1>
+          <GlucoseDial value={demoVal} onChange={setDemoVal} unit={unit} size={240} showControls={false} eyebrow="PREVIEW" />
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10 }}>
+            <button type="button" onClick={() => handleQuickFill('patient')} className="nm-btn sm">
+              <User size={14} /> Patient · sourab
+            </button>
+            <button type="button" onClick={() => handleQuickFill('doctor')} className="nm-btn sm primary">
+              <Stethoscope size={14} /> Doctor · ananya
+            </button>
+          </div>
+          <div style={{ fontSize: '0.78rem', color: 'var(--ink2)' }}>
+            Click either button to autofill · password <strong className="mono">Password123!</strong>
+          </div>
+        </div>
+
+        <div className="nm-card" style={{ maxWidth: 460, width: '100%', justifySelf: 'center' }}>
+          <div className="seg" style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr', marginBottom: 22 }}>
             <button
               type="button"
+              className={mode === 'login' ? 'active' : ''}
               onClick={() => {
                 setMode('login');
                 setError(null);
-              }}
-              style={{
-                background: 'none',
-                border: 0,
-                cursor: 'pointer',
-                fontSize: '1.15rem',
-                fontWeight: mode === 'login' ? 800 : 500,
-                color: mode === 'login' ? 'var(--coal)' : 'var(--dim-light)',
-                padding: 0,
-                borderBottom: mode === 'login' ? '3px solid var(--accent)' : '3px solid transparent',
-                paddingBottom: 6,
-                marginBottom: -14,
               }}
             >
               Sign in
             </button>
             <button
               type="button"
+              className={mode === 'register' ? 'active' : ''}
               onClick={() => {
                 setMode('register');
                 setError(null);
-              }}
-              style={{
-                background: 'none',
-                border: 0,
-                cursor: 'pointer',
-                fontSize: '1.15rem',
-                fontWeight: mode === 'register' ? 800 : 500,
-                color: mode === 'register' ? 'var(--coal)' : 'var(--dim-light)',
-                padding: 0,
-                borderBottom: mode === 'register' ? '3px solid var(--accent)' : '3px solid transparent',
-                paddingBottom: 6,
-                marginBottom: -14,
               }}
             >
               Create account
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             {mode === 'register' && (
               <>
                 <div className="field">
                   <label>Account Role</label>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                  <div className="seg" style={{ width: '100%', display: 'grid', gridTemplateColumns: '1fr 1fr' }}>
                     {(['patient', 'doctor'] as const).map((r) => (
                       <button
                         key={r}
                         type="button"
                         onClick={() => setRole(r)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: 8,
-                          padding: '11px 12px',
-                          borderRadius: 10,
-                          border: role === r ? '2.5px solid var(--coal)' : '1.5px solid var(--line-light)',
-                          background: role === r ? 'var(--accent)' : '#fbf8f1',
-                          fontWeight: 700,
-                          cursor: 'pointer',
-                          color: 'var(--coal)',
-                          boxShadow: role === r ? '3px 3px 0 var(--pink)' : 'none',
-                        }}
+                        className={role === r ? 'active' : ''}
+                        style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
                       >
-                        {r === 'patient' ? <User size={15} /> : <Stethoscope size={15} />}
+                        {r === 'patient' ? <User size={14} /> : <Stethoscope size={14} />}
                         {r === 'patient' ? 'Patient' : 'Doctor'}
                       </button>
                     ))}
@@ -221,28 +153,13 @@ export function AuthPage() {
 
                 <div className="field">
                   <label htmlFor="fullName">Full Name</label>
-                  <input
-                    id="fullName"
-                    type="text"
-                    className="input"
-                    placeholder={role === 'doctor' ? 'Dr. Ananya Mehta' : 'Sourab Reddy'}
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                  />
+                  <input id="fullName" type="text" className="input" placeholder={role === 'doctor' ? 'Dr. Ananya Mehta' : 'Sourab Reddy'} value={fullName} onChange={(e) => setFullName(e.target.value)} required />
                 </div>
 
                 {role === 'doctor' && (
                   <div className="field">
-                    <label htmlFor="specialty">Clinical Specialty</label>
-                    <input
-                      id="specialty"
-                      type="text"
-                      className="input"
-                      placeholder="Endocrinology"
-                      value={specialty}
-                      onChange={(e) => setSpecialty(e.target.value)}
-                    />
+                    <label htmlFor="specialty">Specialty</label>
+                    <input id="specialty" type="text" className="input" value={specialty} onChange={(e) => setSpecialty(e.target.value)} />
                   </div>
                 )}
               </>
@@ -250,74 +167,32 @@ export function AuthPage() {
 
             <div className="field">
               <label htmlFor="email">Email Address</label>
-              <input
-                id="email"
-                type="email"
-                className="input"
-                placeholder="you@sweety.health"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
+              <input id="email" type="email" className="input" placeholder="you@sweety.health" value={email} onChange={(e) => setEmail(e.target.value)} required />
             </div>
 
             <div className="field">
               <label htmlFor="password">Password</label>
-              <input
-                id="password"
-                type="password"
-                className="input"
-                placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Enter password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                minLength={mode === 'register' ? 8 : 1}
-                required
-              />
+              <input id="password" type="password" className="input" placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Enter password'} value={password} onChange={(e) => setPassword(e.target.value)} minLength={mode === 'register' ? 8 : 1} required />
             </div>
 
             {error && (
-              <div
-                role="alert"
-                style={{
-                  padding: '10px 14px',
-                  borderRadius: 9,
-                  border: '1.5px solid var(--danger)',
-                  background: '#ffe5ea',
-                  color: '#7a0c23',
-                  fontSize: '0.86rem',
-                  fontWeight: 600,
-                }}
-              >
+              <div role="alert" style={{ padding: '10px 14px', borderRadius: 12, background: 'var(--high-soft)', color: 'var(--high)', fontSize: '0.84rem', fontWeight: 600 }}>
                 {error}
               </div>
             )}
 
-            <button type="submit" className="btn-primary" disabled={submitting} style={{ marginTop: 6 }}>
-              {submitting
-                ? 'Authenticating...'
-                : mode === 'login'
-                  ? 'Sign in to Sweety'
-                  : `Create ${role} account`}
-              <ArrowRight size={17} />
+            <button type="submit" className="nm-btn primary" disabled={submitting} style={{ width: '100%', marginTop: 6 }}>
+              {submitting ? 'Authenticating...' : mode === 'login' ? 'Sign in to Sweety' : `Create ${role} account`}
+              <ArrowRight size={16} />
             </button>
           </form>
 
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              marginTop: 24,
-              fontSize: '0.76rem',
-              opacity: 0.68,
-            }}
-            className="mono"
-          >
-            <ShieldCheck size={15} />
-            <span>bcrypt hashed · JWT access + refresh · HTTP-only cookie</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 18, fontSize: '0.76rem', color: 'var(--ink2)' }}>
+            <ShieldCheck size={14} />
+            <span>12-round bcrypt · JWT access + refresh · HTTP-only cookie</span>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }

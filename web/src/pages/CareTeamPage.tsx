@@ -24,16 +24,14 @@ export function CareTeamPage() {
   const handleCopyCode = async () => {
     if (!user?.inviteCode) return;
     await navigator.clipboard.writeText(user.inviteCode).catch(() => undefined);
-    toast(`Copied invite code ${user.inviteCode}`, 'ok');
+    toast(`Copied ${user.inviteCode}`, 'ok');
   };
 
   const handleRegenCode = async () => {
     try {
-      const res = await apiRequest<{ inviteCode: string }>('/auth/invite-code/regenerate', {
-        method: 'POST',
-      });
+      const res = await apiRequest<{ inviteCode: string }>('/auth/invite-code/regenerate', { method: 'POST' });
       setUser((prev) => (prev ? { ...prev, inviteCode: res.inviteCode } : prev));
-      toast(`New invite code generated: ${res.inviteCode}`, 'info');
+      toast(`New code: ${res.inviteCode}`, 'info');
     } catch {
       toast('Could not regenerate code.', 'error');
     }
@@ -50,7 +48,7 @@ export function CareTeamPage() {
       setUser(res.user);
       setUnit(res.user.unitPreference);
       void refreshUser();
-      toast('Target range and unit preferences saved.', 'ok');
+      toast('Targets saved.', 'ok');
     } catch {
       toast('Target low must be lower than target high.', 'error');
     } finally {
@@ -59,39 +57,34 @@ export function CareTeamPage() {
   };
 
   return (
-    <section className="band-paper" style={{ minHeight: '82vh', paddingTop: 40, paddingBottom: 72 }}>
+    <section style={{ paddingTop: 30, paddingBottom: 56 }}>
       <div className="wrap">
-        <div className="section-mark">
-          <span className="num">CT</span>
-          <span className="lbl">Care Team &amp; Targets</span>
-        </div>
-        <h1 style={{ margin: 0, fontSize: 'clamp(2.3rem, 5vw, 4.4rem)', fontWeight: 800, lineHeight: 0.92, letterSpacing: '-0.055em' }}>
-          Share with <span className="serif-i" style={{ color: 'var(--accent-deep)', fontWeight: 400 }}>your doctor.</span>
+        <span className="kicker">Care Team &amp; Targets</span>
+        <h1 className="t-h2" style={{ marginTop: 10 }}>
+          Share with <span className="muted">your doctor.</span>
         </h1>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: 22, marginTop: 34 }}>
-          {/* Invite Code Card */}
-          <div className="panel-frame" style={{ padding: 26, background: 'var(--plum)', color: 'var(--paper)', boxShadow: '8px 8px 0 var(--pink)' }}>
-            <div className="mono-label" style={{ opacity: 0.75 }}>Your Doctor Link Code</div>
-            <div className="mono" style={{ fontSize: 'clamp(2.2rem, 4vw, 3.2rem)', fontWeight: 700, letterSpacing: '0.08em', margin: '12px 0', color: 'var(--mint)' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: 22, marginTop: 28 }}>
+          <div className="nm-card accent">
+            <span className="kicker plain" style={{ color: 'rgba(248,245,249,0.78)' }}>Your Invite Code</span>
+            <div className="mono t-num" style={{ fontSize: 'clamp(2.2rem, 4vw, 3rem)', fontWeight: 700, letterSpacing: '0.06em', margin: '14px 0' }}>
               {user?.inviteCode ?? '—'}
             </div>
-            <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--dim-dark)', lineHeight: 1.48 }}>
-              Share this code with your doctor. Once linked, they receive read-only access to your readings, reports, and abnormal alerts — never edit access.
+            <p style={{ margin: 0, color: 'var(--ink2)', fontSize: '0.92rem' }}>
+              Linked doctors receive read-only access to your readings, reports, and alerts — never edit access.
             </p>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 20 }}>
-              <button type="button" onClick={handleCopyCode} className="btn-primary sm">
-                <Copy size={14} /> Copy code
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 22 }}>
+              <button type="button" onClick={handleCopyCode} className="nm-btn sm" style={{ background: '#fff', color: '#1f2433', boxShadow: '0 6px 16px rgba(0,0,0,0.16)' }}>
+                <Copy size={13} /> Copy code
               </button>
-              <button type="button" onClick={handleRegenCode} className="btn-outline" style={{ borderColor: 'rgba(243,238,228,0.4)', color: 'var(--paper)', minHeight: 38 }}>
+              <button type="button" onClick={handleRegenCode} className="nm-btn sm" style={{ background: 'rgba(255,255,255,0.18)', color: '#fff', boxShadow: 'none' }}>
                 <RefreshCw size={13} /> Regenerate
               </button>
             </div>
           </div>
 
-          {/* Target Range Settings */}
-          <form onSubmit={handleSavePrefs} className="panel-frame" style={{ padding: 26, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <div className="mono-label" style={{ opacity: 0.65 }}>Personal Clinical Targets</div>
+          <form onSubmit={handleSavePrefs} className="nm-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <span className="kicker plain" style={{ color: 'var(--ink2)' }}>Personal Clinical Targets</span>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               <div className="field">
                 <label htmlFor="t-low">Target Low (mg/dL)</label>
@@ -104,58 +97,45 @@ export function CareTeamPage() {
             </div>
             <div className="field">
               <label htmlFor="t-unit">Preferred Display Unit</label>
-              <select id="t-unit" className="select mono" value={prefUnit} onChange={(e) => setPrefUnit(e.target.value as 'mg/dL' | 'mmol/L')}>
+              <select id="t-unit" className="select" value={prefUnit} onChange={(e) => setPrefUnit(e.target.value as 'mg/dL' | 'mmol/L')}>
                 <option value="mg/dL">mg/dL (US / India)</option>
                 <option value="mmol/L">mmol/L (UK / EU / Canada)</option>
               </select>
             </div>
-            <button type="submit" disabled={saving} className="btn-dark" style={{ marginTop: 4 }}>
-              <Save size={15} /> {saving ? 'Saving...' : 'Save preferences'}
+            <button type="submit" disabled={saving} className="nm-btn primary sm" style={{ marginTop: 4 }}>
+              <Save size={14} /> {saving ? 'Saving...' : 'Save preferences'}
             </button>
           </form>
         </div>
 
-        {/* Linked Doctors */}
-        <div style={{ marginTop: 40 }}>
-          <h2 style={{ margin: '0 0 12px', fontSize: '1.6rem', fontWeight: 800 }}>Linked Doctors ({doctors.length})</h2>
-          <div className="index-list">
+        <div className="nm-card" style={{ marginTop: 24 }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: '1.35rem', fontWeight: 800 }}>Linked Doctors ({doctors.length})</h2>
+          <div className="rows">
             {doctors.map((d) => (
-              <div key={d.id} className="index-row" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', padding: '18px 0', gap: 12 }}>
+              <div key={d.id} className="row" style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0', gap: 12 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span style={{ width: 38, height: 38, borderRadius: 10, background: 'var(--plum)', color: 'var(--paper)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Stethoscope size={17} />
-                  </span>
+                  <span className="nm-icon-btn" style={{ cursor: 'default' }}><Stethoscope size={17} /></span>
                   <div>
-                    <div style={{ fontWeight: 800, fontSize: '1.06rem' }}>{d.fullName}</div>
-                    <div className="mono" style={{ fontSize: '0.72rem', opacity: 0.65 }}>{d.specialty || 'Physician'} · {d.email}</div>
+                    <div style={{ fontWeight: 700, fontSize: '1rem' }}>{d.fullName}</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--ink2)' }}>{d.specialty || 'Physician'} · {d.email}</div>
                   </div>
                 </div>
-                <span className="pill-mint">Active access · Linked {formatTimeAgo(d.linkedAt)}</span>
+                <span className="chip in-range">Active · {formatTimeAgo(d.linkedAt)}</span>
               </div>
             ))}
-            {doctors.length === 0 && (
-              <p className="serif-i" style={{ fontSize: '1.3rem', opacity: 0.56, padding: '20px 0' }}>
-                No doctors linked yet. Share {user?.inviteCode} to connect your clinician.
-              </p>
-            )}
           </div>
         </div>
 
-        {/* Care Notes Feed */}
-        <div style={{ marginTop: 40 }}>
-          <h2 style={{ margin: '0 0 12px', fontSize: '1.6rem', fontWeight: 800 }}>Clinical Care Notes ({notes.length})</h2>
-          <div className="index-list">
+        <div className="nm-card" style={{ marginTop: 22 }}>
+          <h2 style={{ margin: '0 0 12px', fontSize: '1.35rem', fontWeight: 800 }}>Clinical Care Notes ({notes.length})</h2>
+          <div className="rows">
             {notes.map((n) => (
-              <div key={n.id} className="index-row" style={{ padding: '18px 0' }}>
+              <div key={n.id} className="row" style={{ padding: '14px 0' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                  <span className={`status-badge ${n.severity === 'urgent' ? 'critical' : n.severity === 'attention' ? 'high' : 'in-range'}`}>
-                    {n.severity}
-                  </span>
-                  <span className="mono" style={{ fontSize: '0.72rem', opacity: 0.65 }}>
-                    {n.doctorName} · {formatTimeAgo(n.createdAt)}
-                  </span>
+                  <span className={`chip ${n.severity === 'urgent' ? 'critical' : n.severity === 'attention' ? 'high' : 'in-range'}`}>{n.severity}</span>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--ink2)' }}>{n.doctorName} · {formatTimeAgo(n.createdAt)}</span>
                 </div>
-                <div style={{ fontSize: '0.98rem', lineHeight: 1.5 }}>{n.body}</div>
+                <div style={{ fontSize: '0.94rem', lineHeight: 1.5 }}>{n.body}</div>
               </div>
             ))}
           </div>

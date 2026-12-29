@@ -68,7 +68,6 @@ function AppShell() {
   if (loading) {
     return (
       <div
-        className="band-plum"
         style={{
           minHeight: '100vh',
           display: 'flex',
@@ -76,14 +75,13 @@ function AppShell() {
           justifyContent: 'center',
           flexDirection: 'column',
           gap: 12,
+          background: 'var(--bg)',
+          color: 'var(--ink)',
         }}
       >
-        <span className="serif-i" style={{ fontSize: '3.2rem' }}>
-          Sweety<span style={{ color: 'var(--accent)' }}>.</span>
-        </span>
-        <span className="mono-label" style={{ opacity: 0.65 }}>
-          Loading clinical workspace...
-        </span>
+        <span className="brand-orb" aria-hidden="true" />
+        <span style={{ fontWeight: 800, fontSize: '1.4rem', letterSpacing: '-0.03em' }}>Sweety</span>
+        <span className="kicker plain" style={{ color: 'var(--ink2)' }}>Loading clinical workspace...</span>
       </div>
     );
   }

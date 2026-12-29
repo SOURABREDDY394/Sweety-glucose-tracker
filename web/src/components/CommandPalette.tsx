@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Activity, BarChart3, BookOpen, Plus, Repeat, Stethoscope, Users, X } from 'lucide-react';
+import { Activity, BarChart3, BookOpen, Moon, Plus, Repeat, Stethoscope, Sun, Users, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
 
@@ -13,7 +13,7 @@ interface CommandPaletteProps {
 export function CommandPalette({ open, onClose, onNewReading }: CommandPaletteProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { unit, toggleUnit } = usePrefs();
+  const { unit, toggleUnit, theme, toggleTheme } = usePrefs();
   const [query, setQuery] = useState('');
 
   useEffect(() => {
@@ -25,58 +25,15 @@ export function CommandPalette({ open, onClose, onNewReading }: CommandPalettePr
   const actions = [
     ...(user.role === 'patient'
       ? [
-          {
-            id: 'log',
-            label: 'Log a new glucose reading',
-            hint: 'N',
-            icon: <Plus size={15} />,
-            run: () => onNewReading?.(),
-          },
-          {
-            id: 'dash',
-            label: 'Go to Overview Dashboard',
-            hint: 'G D',
-            icon: <Activity size={15} />,
-            run: () => navigate('/dashboard'),
-          },
-          {
-            id: 'readings',
-            label: 'Open Paginated Logbook',
-            hint: 'G L',
-            icon: <BookOpen size={15} />,
-            run: () => navigate('/readings'),
-          },
-          {
-            id: 'reports',
-            label: 'Open Clinical Reports & Exports',
-            hint: 'G R',
-            icon: <BarChart3 size={15} />,
-            run: () => navigate('/reports'),
-          },
-          {
-            id: 'care',
-            label: 'Open Care Team & Invite Code',
-            hint: 'G C',
-            icon: <Users size={15} />,
-            run: () => navigate('/care-team'),
-          },
+          { id: 'log', label: 'Dial in a new glucose reading', hint: 'N', icon: <Plus size={15} />, run: () => onNewReading?.() },
+          { id: 'dash', label: 'Go to Overview Dashboard', hint: 'G D', icon: <Activity size={15} />, run: () => navigate('/dashboard') },
+          { id: 'readings', label: 'Open Paginated Logbook', hint: 'G L', icon: <BookOpen size={15} />, run: () => navigate('/readings') },
+          { id: 'reports', label: 'Open Clinical Reports & Exports', hint: 'G R', icon: <BarChart3 size={15} />, run: () => navigate('/reports') },
+          { id: 'care', label: 'Open Care Team & Invite Code', hint: 'G C', icon: <Users size={15} />, run: () => navigate('/care-team') },
         ]
-      : [
-          {
-            id: 'doc',
-            label: 'Go to Clinic Console',
-            hint: 'G D',
-            icon: <Stethoscope size={15} />,
-            run: () => navigate('/doctor'),
-          },
-        ]),
-    {
-      id: 'unit',
-      label: `Switch display unit (currently ${unit})`,
-      hint: 'U',
-      icon: <Repeat size={15} />,
-      run: () => toggleUnit(),
-    },
+      : [{ id: 'doc', label: 'Go to Clinic Console', hint: 'G D', icon: <Stethoscope size={15} />, run: () => navigate('/doctor') }]),
+    { id: 'unit', label: `Toggle unit (currently ${unit})`, hint: 'U', icon: <Repeat size={15} />, run: () => toggleUnit() },
+    { id: 'theme', label: `Switch to ${theme === 'light' ? 'Dark' : 'Light'} mode`, hint: 'T', icon: theme === 'light' ? <Moon size={15} /> : <Sun size={15} />, run: () => toggleTheme() },
   ].filter((a) => a.label.toLowerCase().includes(query.trim().toLowerCase()));
 
   return (
@@ -86,35 +43,15 @@ export function CommandPalette({ open, onClose, onNewReading }: CommandPalettePr
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="modal-sheet" style={{ maxWidth: 480, padding: 18 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, borderBottom: '1.5px solid var(--coal)', paddingBottom: 12 }}>
-          <input
-            autoFocus
-            type="text"
-            placeholder="Jump to view or run action..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            style={{
-              flex: 1,
-              background: 'transparent',
-              border: 0,
-              outline: 'none',
-              fontSize: '1rem',
-              fontWeight: 600,
-              color: 'var(--coal)',
-            }}
-          />
-          <button
-            type="button"
-            onClick={onClose}
-            style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--coal)' }}
-            aria-label="Close palette"
-          >
-            <X size={16} />
+      <div className="modal-sheet" style={{ maxWidth: 460, padding: 18 }}>
+        <div className="nm-search-pill" style={{ width: '100%', padding: '10px 14px' }}>
+          <input autoFocus type="text" placeholder="Jump to view or run action..." value={query} onChange={(e) => setQuery(e.target.value)} />
+          <button type="button" onClick={onClose} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--ink2)' }} aria-label="Close">
+            <X size={15} />
           </button>
         </div>
 
-        <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: 4 }}>
           {actions.map((a) => (
             <button
               key={a.id}
@@ -123,44 +60,30 @@ export function CommandPalette({ open, onClose, onNewReading }: CommandPalettePr
                 a.run();
                 onClose();
               }}
+              className="row"
               style={{
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 width: '100%',
                 padding: '11px 12px',
-                borderRadius: 8,
-                border: '1.5px solid transparent',
+                borderRadius: 12,
+                border: 0,
                 background: 'transparent',
-                color: 'var(--coal)',
+                color: 'var(--ink)',
                 fontWeight: 600,
-                fontSize: '0.92rem',
+                fontSize: '0.9rem',
                 cursor: 'pointer',
                 textAlign: 'left',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = 'var(--accent)';
-                e.currentTarget.style.borderColor = 'var(--coal)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = 'transparent';
-                e.currentTarget.style.borderColor = 'transparent';
               }}
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
                 {a.icon}
                 {a.label}
               </span>
-              <span className="mono" style={{ fontSize: '0.68rem', opacity: 0.72 }}>
-                {a.hint}
-              </span>
+              <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink3)' }}>{a.hint}</span>
             </button>
           ))}
-          {actions.length === 0 && (
-            <div className="mono" style={{ padding: 14, opacity: 0.6, fontSize: '0.78rem' }}>
-              No matching commands.
-            </div>
-          )}
         </div>
       </div>
     </div>

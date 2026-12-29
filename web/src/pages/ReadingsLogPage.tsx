@@ -3,14 +3,7 @@ import { Edit3, Plus, Search, Trash2 } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
-import {
-  SLOT_INFO,
-  SLOT_LIST,
-  formatGlucose,
-  formatShortDate,
-  getGlucoseStatus,
-  type Slot,
-} from '../lib/units';
+import { SLOT_INFO, SLOT_LIST, formatGlucose, formatShortDate, getGlucoseStatus, type Slot } from '../lib/units';
 import type { Reading } from '../lib/types';
 import { Pagination } from '../components/Pagination';
 
@@ -75,12 +68,10 @@ export function ReadingsLogPage({
   }, [fetchReadings, refreshKey]);
 
   const handleDelete = async (reading: Reading) => {
-    if (!window.confirm(`Delete ${SLOT_INFO[reading.slot].label} reading (${reading.valueMgdl} mg/dL) on ${reading.readingDate}?`)) {
-      return;
-    }
+    if (!window.confirm(`Delete ${SLOT_INFO[reading.slot].label} reading (${reading.valueMgdl} mg/dL) on ${reading.readingDate}?`)) return;
     try {
       await apiRequest(`/readings/${reading.id}`, { method: 'DELETE' });
-      toast('Reading deleted and Redis cache invalidated.', 'ok');
+      toast('Reading deleted & cache invalidated.', 'ok');
       void fetchReadings();
     } catch {
       toast('Failed to delete reading.', 'error');
@@ -102,153 +93,67 @@ export function ReadingsLogPage({
   const targetHigh = user?.targetHigh ?? 180;
 
   return (
-    <section className="band-paper" style={{ minHeight: '80vh', paddingTop: 40, paddingBottom: 72 }}>
+    <section style={{ paddingTop: 30, paddingBottom: 56 }}>
       <div className="wrap">
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 18 }}>
           <div>
-            <div className="section-mark">
-              <span className="num">LG</span>
-              <span className="lbl">Paginated Logbook</span>
-            </div>
-            <h1 style={{ margin: 0, fontSize: 'clamp(2.3rem, 5vw, 4.4rem)', fontWeight: 800, lineHeight: 0.92, letterSpacing: '-0.055em' }}>
-              Every reading, <span className="serif-i" style={{ color: 'var(--accent-deep)', fontWeight: 400 }}>indexed.</span>
+            <span className="kicker">Paginated Logbook</span>
+            <h1 className="t-h2" style={{ marginTop: 10 }}>
+              Every reading, <span className="muted">indexed.</span>
             </h1>
           </div>
-
-          <button type="button" onClick={onNewReading} className="btn-primary">
-            <Plus size={16} strokeWidth={2.8} /> Log reading
+          <button type="button" onClick={onNewReading} className="nm-btn primary">
+            <Plus size={16} /> Log reading
           </button>
         </div>
 
-        {/* Filter bar — Forma underline style */}
-        <div style={{ marginTop: 32, display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderBottom: '1.5px solid var(--line-light)', paddingBottom: 12 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18 }}>
+        {/* Filter Bar */}
+        <div className="nm-card sm" style={{ marginTop: 26, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+            <div className="seg" style={{ overflowX: 'auto', maxWidth: '100%' }}>
               {(['all', ...SLOT_LIST] as const).map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => {
-                    setSlot(s);
-                    setPage(1);
-                  }}
-                  style={{
-                    background: 'none',
-                    border: 0,
-                    padding: '4px 0',
-                    cursor: 'pointer',
-                    fontFamily: 'var(--sans)',
-                    fontWeight: slot === s ? 800 : 500,
-                    fontSize: '0.94rem',
-                    color: slot === s ? 'var(--coal)' : 'var(--dim-light)',
-                    borderBottom: slot === s ? '2.5px solid var(--accent)' : '2.5px solid transparent',
-                  }}
-                >
-                  {s === 'all' ? 'All slots' : SLOT_INFO[s].label}
+                <button key={s} type="button" className={slot === s ? 'active' : ''} onClick={() => { setSlot(s); setPage(1); }}>
+                  {s === 'all' ? 'All' : SLOT_INFO[s].short}
                 </button>
               ))}
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 220 }}>
-              <Search size={14} opacity={0.6} />
-              <input
-                type="text"
-                className="input-line"
-                placeholder="FIND meal tag or note..."
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setPage(1);
-                }}
-              />
+            <div className="nm-search-pill" style={{ minWidth: 250 }}>
+              <Search size={14} color="var(--ink3)" />
+              <input type="text" placeholder="Search meal tag or notes..." value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-              <span className="mono-label" style={{ opacity: 0.56, marginRight: 4 }}>Range:</span>
-              {([
-                ['all', 'All'],
-                ['in_range', 'In Range'],
-                ['low', 'Low'],
-                ['high', 'Elevated'],
-              ] as const).map(([key, label]) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => {
-                    setStatus(key);
-                    setPage(1);
-                  }}
-                  className={`btn-outline ${status === key ? 'active' : ''}`}
-                  style={{ minHeight: 30, padding: '0 12px', fontSize: '0.67rem' }}
-                >
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {([['all', 'All ranges'], ['in_range', 'In range'], ['low', 'Low'], ['high', 'Elevated']] as const).map(([key, label]) => (
+                <button key={key} type="button" onClick={() => { setStatus(key); setPage(1); }} className={`nm-btn xs ${status === key ? 'primary' : ''}`}>
                   {label}
                 </button>
               ))}
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-              <input
-                type="date"
-                aria-label="From date"
-                className="input mono"
-                value={from}
-                onChange={(e) => {
-                  setFrom(e.target.value);
-                  setPage(1);
-                }}
-                style={{ width: 146, padding: '6px 10px', fontSize: '0.76rem' }}
-              />
-              <span className="mono" style={{ opacity: 0.5 }}>→</span>
-              <input
-                type="date"
-                aria-label="To date"
-                className="input mono"
-                value={to}
-                onChange={(e) => {
-                  setTo(e.target.value);
-                  setPage(1);
-                }}
-                style={{ width: 146, padding: '6px 10px', fontSize: '0.76rem' }}
-              />
-              <select
-                aria-label="Sort by"
-                className="select mono"
-                value={`${sortBy}:${sortOrder}`}
-                onChange={(e) => {
-                  const [sb, so] = e.target.value.split(':') as ['date' | 'value' | 'slot', 'asc' | 'desc'];
-                  setSortBy(sb);
-                  setSortOrder(so);
-                  setPage(1);
-                }}
-                style={{ width: 158, padding: '6px 10px', fontSize: '0.75rem' }}
-              >
+              <input type="date" aria-label="From date" className="input mono" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} style={{ width: 144, padding: '6px 10px', fontSize: '0.78rem', borderRadius: 999 }} />
+              <span style={{ color: 'var(--ink3)' }}>→</span>
+              <input type="date" aria-label="To date" className="input mono" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} style={{ width: 144, padding: '6px 10px', fontSize: '0.78rem', borderRadius: 999 }} />
+              <select aria-label="Sort by" className="select" value={`${sortBy}:${sortOrder}`} onChange={(e) => { const [sb, so] = e.target.value.split(':') as ['date' | 'value' | 'slot', 'asc' | 'desc']; setSortBy(sb); setSortOrder(so); setPage(1); }} style={{ width: 152, padding: '6px 12px', fontSize: '0.8rem', borderRadius: 999 }}>
                 <option value="date:desc">Newest first</option>
                 <option value="date:asc">Oldest first</option>
-                <option value="value:desc">Highest value</option>
-                <option value="value:asc">Lowest value</option>
+                <option value="value:desc">Highest first</option>
+                <option value="value:asc">Lowest first</option>
                 <option value="slot:asc">Slot order</option>
               </select>
               {(slot !== 'all' || status !== 'all' || from || to || search) && (
-                <button type="button" onClick={resetFilters} className="btn-link" style={{ fontSize: '0.76rem' }}>
-                  Reset
-                </button>
+                <button type="button" onClick={resetFilters} className="nm-btn xs">Reset</button>
               )}
             </div>
           </div>
         </div>
 
-        {/* Hairline Editorial Table */}
-        <div className="index-list" style={{ marginTop: 26, opacity: loading ? 0.6 : 1, transition: 'opacity 140ms ease' }}>
-          <div
-            className="mono-label hide-mobile logbook-grid"
-            style={{
-              padding: '12px 4px',
-              borderBottom: '1px solid var(--line-light)',
-              opacity: 0.62,
-            }}
-          >
+        {/* Sculpted Table Card */}
+        <div className="nm-card" style={{ marginTop: 22, opacity: loading ? 0.6 : 1, transition: 'opacity 140ms ease' }}>
+          <div className="kicker plain hide-mobile logbook-grid" style={{ padding: '0 6px 12px', color: 'var(--ink3)', borderBottom: '1px solid var(--line2)' }}>
             <span>Date</span>
             <span>Slot</span>
             <span>Glucose</span>
@@ -257,108 +162,48 @@ export function ReadingsLogPage({
             <span style={{ textAlign: 'right' }}>Actions</span>
           </div>
 
-          {items.map((r) => {
-            const st = getGlucoseStatus(r.valueMgdl, targetLow, targetHigh);
-            return (
-              <div
-                key={r.id}
-                className="index-row logbook-grid"
-                style={{
-                  padding: '16px 4px',
-                }}
-              >
-                <div>
-                  <div className="mono" style={{ fontWeight: 700, fontSize: '0.84rem' }}>
-                    {formatShortDate(r.readingDate)}
+          <div className="rows" style={{ borderTop: 0 }}>
+            {items.map((r) => {
+              const st = getGlucoseStatus(r.valueMgdl, targetLow, targetHigh);
+              return (
+                <div key={r.id} className="row logbook-grid" style={{ padding: '14px 6px' }}>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{formatShortDate(r.readingDate)}</div>
+                    <div className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink3)' }}>{r.readingDate}</div>
                   </div>
-                  <div className="mono" style={{ fontSize: '0.66rem', opacity: 0.56 }}>
-                    {r.readingDate}
+                  <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>
+                    <span className="mono" style={{ fontSize: '0.68rem', color: 'var(--ink3)', marginRight: 6 }}>{SLOT_INFO[r.slot].num}</span>
+                    {SLOT_INFO[r.slot].label}
+                  </div>
+                  <div className="tabular">
+                    <span className="t-num" style={{ fontSize: '1.35rem', fontWeight: 800 }}>{formatGlucose(r.valueMgdl, unit)}</span>{' '}
+                    <span style={{ fontSize: '0.7rem', color: 'var(--ink2)' }}>{unit}</span>
+                  </div>
+                  <div>
+                    <span className={`chip ${st.key}`}>{st.label}</span>
+                  </div>
+                  <div style={{ minWidth: 140, fontSize: '0.84rem', color: 'var(--ink2)' }}>
+                    {r.mealTag && <span className="chip neutral" style={{ marginRight: 6, textTransform: 'none', letterSpacing: 0 }}>{r.mealTag}</span>}
+                    {r.notes || (r.mealTag ? '' : '—')}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+                    <button type="button" onClick={() => onEditReading(r)} className="nm-icon-btn sm" title="Edit"><Edit3 size={13} /></button>
+                    <button type="button" onClick={() => handleDelete(r)} className="nm-icon-btn sm" title="Delete" style={{ color: 'var(--high)' }}><Trash2 size={13} /></button>
                   </div>
                 </div>
-
-                <div>
-                  <span className="mono" style={{ fontSize: '0.68rem', fontWeight: 700, opacity: 0.58, marginRight: 6 }}>
-                    {SLOT_INFO[r.slot].num}
-                  </span>
-                  <span style={{ fontWeight: 700, fontSize: '0.94rem' }}>{SLOT_INFO[r.slot].label}</span>
-                </div>
-
-                <div>
-                  <span className="mono" style={{ fontSize: '1.35rem', fontWeight: 700, letterSpacing: '-0.04em' }}>
-                    {formatGlucose(r.valueMgdl, unit)}
-                  </span>{' '}
-                  <span className="mono" style={{ fontSize: '0.68rem', opacity: 0.62 }}>
-                    {unit}
-                  </span>
-                </div>
-
-                <div>
-                  <span className={`status-badge ${st.key}`}>{st.label}</span>
-                </div>
-
-                <div style={{ minWidth: 160 }}>
-                  {r.mealTag && (
-                    <span
-                      className="mono"
-                      style={{
-                        display: 'inline-block',
-                        fontSize: '0.68rem',
-                        fontWeight: 700,
-                        background: '#ebe4d6',
-                        padding: '2px 8px',
-                        borderRadius: 6,
-                        marginRight: 6,
-                      }}
-                    >
-                      {r.mealTag}
-                    </span>
-                  )}
-                  <span style={{ fontSize: '0.86rem', opacity: 0.78 }}>{r.notes || (r.mealTag ? '' : '—')}</span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-                  <button
-                    type="button"
-                    onClick={() => onEditReading(r)}
-                    className="btn-outline"
-                    title="Edit reading"
-                    style={{ width: 32, height: 32, minHeight: 32, padding: 0 }}
-                  >
-                    <Edit3 size={13} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(r)}
-                    className="btn-outline"
-                    title="Delete reading"
-                    style={{ width: 32, height: 32, minHeight: 32, padding: 0, borderColor: 'rgba(225,45,75,0.45)', color: 'var(--danger)' }}
-                  >
-                    <Trash2 size={13} />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
 
           {!loading && items.length === 0 && (
-            <div style={{ padding: '44px 12px', textAlign: 'center' }}>
-              <p className="serif-i" style={{ fontSize: '1.6rem', opacity: 0.62, margin: 0 }}>
-                No readings match your current filters.
-              </p>
-              <button type="button" className="btn-primary sm" style={{ marginTop: 16 }} onClick={onNewReading}>
-                <Plus size={14} /> Log a reading
-              </button>
+            <div style={{ padding: '40px 12px', textAlign: 'center' }}>
+              <p style={{ color: 'var(--ink2)', margin: 0 }}>No readings match your current filters.</p>
+              <button type="button" className="nm-btn primary sm" style={{ marginTop: 14 }} onClick={onNewReading}><Plus size={14} /> Log reading</button>
             </div>
           )}
-        </div>
 
-        <Pagination
-          page={pagination.page}
-          totalPages={pagination.totalPages}
-          total={pagination.total}
-          limit={pagination.limit}
-          onChange={setPage}
-        />
+          <Pagination page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} limit={pagination.limit} onChange={setPage} />
+        </div>
       </div>
     </section>
   );
