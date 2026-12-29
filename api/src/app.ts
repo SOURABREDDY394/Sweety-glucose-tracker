@@ -29,6 +29,18 @@ export function createApp() {
         if (corsOrigins.includes(origin) || env.NODE_ENV === 'development') {
           return cb(null, true);
         }
+        try {
+          const host = new URL(origin).hostname;
+          if (
+            host === process.env.VERCEL_URL ||
+            host === process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+            host.endsWith('.vercel.app')
+          ) {
+            return cb(null, true);
+          }
+        } catch {
+          // fall through
+        }
         return cb(new Error('Origin not allowed by CORS'));
       },
       credentials: true,
