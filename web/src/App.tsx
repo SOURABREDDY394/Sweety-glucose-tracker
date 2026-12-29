@@ -7,6 +7,7 @@ import { ReadingModal } from './components/ReadingModal';
 import { CommandPalette } from './components/CommandPalette';
 import { ToastStack } from './components/Toast';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { ShortcutsModal } from './components/ShortcutsModal';
 import { LandingPage } from './pages/LandingPage';
 import { AuthPage } from './pages/AuthPage';
 import { PatientDashboard } from './pages/PatientDashboard';
@@ -26,6 +27,7 @@ function AppShell() {
   const [modalDate, setModalDate] = useState<string>(todayLocalIso());
   const [todaySlots, setTodaySlots] = useState<Partial<Record<Slot, Reading | null>>>({});
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   const openNewReading = (slot: Slot = 'fasting', date: string = todayLocalIso()) => {
     setEditing(null);
@@ -57,9 +59,14 @@ function AppShell() {
         e.preventDefault();
         openNewReading();
       }
+      if (!inInput && e.key === '?') {
+        e.preventDefault();
+        setShortcutsOpen((v) => !v);
+      }
       if (e.key === 'Escape') {
         setPaletteOpen(false);
         setModalOpen(false);
+        setShortcutsOpen(false);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -212,6 +219,7 @@ function AppShell() {
         onClose={() => setPaletteOpen(false)}
         onNewReading={() => openNewReading()}
       />
+      <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <ToastStack />
     </>
   );

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Download, Printer, RefreshCw, Server, Sparkles } from 'lucide-react';
+import { Download, Printer, RefreshCw, Server, Sparkles, TrendingDown, TrendingUp } from 'lucide-react';
 import { apiRequest, downloadExportFile } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
@@ -17,20 +17,30 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
   const [activePeriod, setActivePeriod] = useState<'daily' | 'mtd' | 'prev_month'>('mtd');
   const [exportsList, setExportsList] = useState<ExportJob[]>([]);
   const [health, setHealth] = useState<HealthInfo | null>(null);
+  const [mealImpact, setMealImpact] = useState<{
+    overallAverage: number | null;
+    bestMeals: Array<{ mealTag: string; slotLabel: string; count: number; average: number; deltaFromOverall: number; inRangePct: number }>;
+    spikeTriggers: Array<{ mealTag: string; slotLabel: string; count: number; average: number; deltaFromOverall: number; inRangePct: number }>;
+  } | null>(null);
+  const [agp, setAgp] = useState<Array<{ slot: string; label: string; shortLabel: string; count: number; p10: number | null; p25: number | null; p50: number | null; p75: number | null; p90: number | null }>>([]);
   const [exportFormat, setExportFormat] = useState<'csv' | 'json'>('csv');
   const [exportPeriod, setExportPeriod] = useState<'daily' | 'mtd' | 'prev_month' | 'all'>('mtd');
   const [queuing, setQueuing] = useState(false);
 
   const loadAll = useCallback(async () => {
     try {
-      const [ov, ex, hl] = await Promise.all([
+      const [ov, ex, hl, mi, ins] = await Promise.all([
         apiRequest<{ daily: ReportSummary; mtd: ReportSummary; prevMonth: ReportSummary }>(`/reports/overview?date=${anchorDate}`),
         apiRequest<{ items: ExportJob[] }>('/jobs/exports'),
         apiRequest<HealthInfo>('/health'),
+        apiRequest<NonNullable<typeof mealImpact>>('/reports/meal-impact').catch(() => null),
+        apiRequest<{ agp: typeof agp }>('/reports/insights').catch(() => ({ agp: [] })),
       ]);
       setOverview(ov);
       setExportsList(ex.items);
       setHealth(hl);
+      setMealImpact(mi);
+      setAgp(ins.agp ?? []);
     } catch {
       toast('Could not load reports.', 'error');
     }
@@ -175,6 +185,94 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
                   <span className="tabular">{formatGlucose(s.lowest, unit)}</span>
                 </div>
               ))}
+            </div>
+          </div>
+        )}
+
+        {/* AGP Percentile Bands (Gold-Standard Clinical View) */}
+        {agp.length > 0 && (
+          <div className="nm-card" style={{ marginTop: 24 }}>
+            <div style={{ marginBottom: 14 }}>
+              <span className="kicker plain" style={{ fontSize: '0.64rem', color: 'var(--ink3)' }}>Ambulatory Glucose Profile (60 Days)</span>
+              <h3 style={{ margin: '2px 0 0', fontSize: '1.35rem', fontWeight: 800 }}>Percentile bands by slot</h3>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {agp.map((row) => {
+                const maxScale = 280;
+                const pct = (v: number | null) => v === null ? 0 : Math.max(0, Math.min(100, ((v - 40) / (maxScale - 40)) * 100));
+                return (
+                  <div key={row.slot} style={{ display: 'grid', gridTemplateColumns: '110px 1fr 110px', gap: 14, alignItems: 'center' }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{row.label}</div>
+                      <div style={{ fontSize: '0.7rem', color: 'var(--ink3)' }}>n={row.count}</div>
+                    </div>
+                    <div style={{ position: 'relative', height: 22, borderRadius: 999, background: 'var(--surface-soft)', boxShadow: 'var(--nm-in-sm)' }}>
+                      {row.p10 !== null && row.p90 !== null && (
+                        <div title={`P10–P90: ${row.p10}–${row.p90}`} style={{ position: 'absolute', top: 6, height: 10, left: `${pct(row.p10)}%`, width: `${Math.max(2, pct(row.p90) - pct(row.p10))}%`, borderRadius: 999, background: 'var(--acc-soft)' }} />
+                      )}
+                      {row.p25 !== null && row.p75 !== null && (
+                        <div title={`P25–P75: ${row.p25}–${row.p75}`} style={{ position: 'absolute', top: 4, height: 14, left: `${pct(row.p25)}%`, width: `${Math.max(2, pct(row.p75) - pct(row.p25))}%`, borderRadius: 999, background: 'var(--acc)', opacity: 0.72 }} />
+                      )}
+                      {row.p50 !== null && (
+                        <div title={`Median (P50): ${row.p50}`} style={{ position: 'absolute', top: 1, bottom: 1, width: 4, left: `calc(${pct(row.p50)}% - 2px)`, borderRadius: 999, background: 'var(--ink)' }} />
+                      )}
+                    </div>
+                    <div className="mono" style={{ fontSize: '0.74rem', textAlign: 'right', color: 'var(--ink2)' }}>
+                      P50: <strong style={{ color: 'var(--ink)' }}>{formatGlucose(row.p50, unit)}</strong>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div style={{ fontSize: '0.7rem', color: 'var(--ink3)', marginTop: 12 }}>
+              Outer band = P10–P90 · Inner band = P25–P75 (IQR) · Tick = Median (P50)
+            </div>
+          </div>
+        )}
+
+        {/* Meal Impact Intelligence Engine */}
+        {mealImpact && (mealImpact.bestMeals.length > 0 || mealImpact.spikeTriggers.length > 0) && (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 22, marginTop: 24 }}>
+            <div className="nm-card">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <TrendingDown size={16} color="var(--ok)" />
+                <div>
+                  <div className="kicker plain" style={{ fontSize: '0.62rem', color: 'var(--ink3)' }}>Meal Impact Intelligence</div>
+                  <h3 style={{ margin: 0, fontSize: '1.22rem', fontWeight: 800 }}>Gentlest meals</h3>
+                </div>
+              </div>
+              <div className="rows">
+                {mealImpact.bestMeals.map((m) => (
+                  <div key={`${m.slotLabel}-${m.mealTag}`} className="row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', gap: 10 }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{m.mealTag}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--ink3)' }}>{m.slotLabel} · {m.count} logs · {m.inRangePct}% in range</div>
+                    </div>
+                    <span className="chip in-range">{formatGlucose(m.average, unit)} {unit}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="nm-card">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                <TrendingUp size={16} color="var(--high)" />
+                <div>
+                  <div className="kicker plain" style={{ fontSize: '0.62rem', color: 'var(--ink3)' }}>Watch List</div>
+                  <h3 style={{ margin: 0, fontSize: '1.22rem', fontWeight: 800 }}>Biggest spike triggers</h3>
+                </div>
+              </div>
+              <div className="rows">
+                {mealImpact.spikeTriggers.map((m) => (
+                  <div key={`${m.slotLabel}-${m.mealTag}`} className="row" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '11px 0', gap: 10 }}>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{m.mealTag}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--ink3)' }}>{m.slotLabel} · {m.count} logs · {m.deltaFromOverall >= 0 ? '+' : ''}{formatGlucose(m.deltaFromOverall, unit)} vs avg</div>
+                    </div>
+                    <span className="chip high">{formatGlucose(m.average, unit)} {unit}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}

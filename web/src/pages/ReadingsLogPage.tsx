@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Edit3, Plus, Search, Trash2 } from 'lucide-react';
+import { Edit3, Plus, Search, Trash2, Upload } from 'lucide-react';
+import { CsvImportModal } from '../components/CsvImportModal';
 import { apiRequest } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
@@ -33,6 +34,7 @@ export function ReadingsLogPage({
   const [sortBy, setSortBy] = useState<'date' | 'value' | 'slot'>('date');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [loading, setLoading] = useState(true);
+  const [importOpen, setImportOpen] = useState(false);
 
   const fetchReadings = useCallback(async () => {
     setLoading(true);
@@ -102,9 +104,14 @@ export function ReadingsLogPage({
               Every reading, <span className="muted">indexed.</span>
             </h1>
           </div>
-          <button type="button" onClick={onNewReading} className="nm-btn primary">
-            <Plus size={16} /> Log reading
-          </button>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button type="button" onClick={() => setImportOpen(true)} className="nm-btn sm">
+              <Upload size={14} /> Import CSV
+            </button>
+            <button type="button" onClick={onNewReading} className="nm-btn primary sm">
+              <Plus size={15} /> Log reading
+            </button>
+          </div>
         </div>
 
         {/* Filter Bar */}
@@ -205,6 +212,12 @@ export function ReadingsLogPage({
           <Pagination page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} limit={pagination.limit} onChange={setPage} />
         </div>
       </div>
+
+      <CsvImportModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImported={() => { setPage(1); void fetchReadings(); }}
+      />
     </section>
   );
 }

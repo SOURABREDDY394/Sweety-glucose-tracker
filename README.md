@@ -49,13 +49,15 @@ A full-stack, production-structured blood glucose tracking platform built with *
 
 ### Additional Polish Features
 - **Interactive Rotary `GlucoseDial`**: Drag the ring, tap `-`/`+`, or use arrow keys (`Shift` for ±10) to dial readings from `40` to `600 mg/dL` with live color-coded Low / In Range / Elevated status arcs and instant `mmol/L` conversion.
+- **Meal Impact Intelligence (`/reports`)**: Ranks **Gentlest Meals** vs **Biggest Spike Triggers** from logged meal tags with counts, in-range %, and delta vs overall average.
+- **Smart Clinical Pattern Insights (`/dashboard`)**: Real SQL pattern engine surfacing week-over-week drift, biggest spike slot vs fasting, fasting baseline health, low-event alerts, and consistency streaks.
+- **Ambulatory Glucose Profile (AGP) Percentile Bands (`/reports`)**: Gold-standard `P10 / P25 / P50 / P75 / P90` percentile bands per daily slot.
+- **Bulk CSV Importer (`/readings`)**: Upload or paste historical glucometer CSV rows with live validation (`40–600`, no future, skip duplicate slots).
+- **Shareable Glucose Passport (`/care-team`)**: One-click **Copy Doctor Brief** (plain-text summary for WhatsApp/Email) and print-ready snapshot card.
 - **Light & Dark Neumorphic Themes**: Sculpted alabaster (`#e7ebf2`) & anodized dark slate (`#1e222b`) live toggle in the topbar.
 - **Estimated HbA1c / GMI** (`3.31 + 0.02392 × avg_mgdl`), Median, SD, and **CV%** glycemic variability.
-- **`mg/dL` ↔ `mmol/L` live unit toggle** across the entire UI, charts, and exports.
-- **Command Palette** (`Ctrl+K` / `⌘+K`) & quick-log keyboard shortcut (`N`).
-- **Printable Clinical PDF summary** via dedicated `@media print` stylesheet.
-- **Personalized target range** editor (`targetLow` / `targetHigh`) per patient.
-- **Streak tracker** and daily `4/4` slot completion indicator.
+- **Full Auth Lifecycle**: Show/hide password, strength meter, confirm password, forgot/reset password flow, change password, profile edit, and account deletion.
+- **`mg/dL` ↔ `mmol/L` live unit toggle**, **Mobile Bottom Nav**, **Command Palette (`Ctrl+K`)**, **Keyboard Shortcuts (`?`)**, **`N` quick-log shortcut**, **React `ErrorBoundary`**, and **Printable Clinical PDF**.
 
 ## Deployment (Vercel + Render)
 

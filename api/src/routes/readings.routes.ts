@@ -79,3 +79,61 @@ readingsRouter.delete(
     res.json(result);
   }),
 );
+
+/**
+ * Bulk import readings from CSV/parsed rows with strict validation
+ * (40–600 mg/dL, no future dates, skip existing duplicate slots gracefully).
+ */
+readingsRouter.post(
+  '/import',
+  requireRole('patient'),
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const bodySchema = z.object({
+      rows: z
+        .array(
+          z.object({
+            readingDate: z.string(),
+            slot: z.string(),
+            valueMgdl: z.union([z.number(), z.string()]),
+            mealTag: z.string().optional().nullable(),
+            notes: z.string().optional().nullable(),
+          }),
+        )
+        .min(1, 'Provide at least one row to import')
+        .max(200, 'Maximum 200 rows per import batch'),
+    });
+    const { rows } = bodySchema.parse(req.body);
+    let inserted = 0;
+    let skipped = 0;
+    const errors: Array<{ row: number; message: string }> = [];
+
+    for (let i = 0; i < rows.length; i++) {
+      const raw = rows[i];
+      const parsed = createReadingSchema.safeParse({
+        readingDate: raw.readingDate.trim(),
+        slot: raw.slot.trim().toLowerCase(),
+        valueMgdl: raw.valueMgdl,
+        mealTag: raw.mealTag?.trim() || null,
+        notes: raw.notes?.trim() || null,
+      });
+      if (!parsed.success) {
+        errors.push({ row: i + 1, message: parsed.error.issues[0]?.message ?? 'Invalid row' });
+        continue;
+      }
+      try {
+        await createReading(req.user!.id, parsed.data, async (payload) => {
+          await enqueueGlucoseAlert(payload);
+        });
+        inserted += 1;
+      } catch (err) {
+        if (err instanceof AppError && err.code === 'DUPLICATE_SLOT') {
+          skipped += 1;
+        } else {
+          errors.push({ row: i + 1, message: err instanceof Error ? err.message : 'Insert failed' });
+        }
+      }
+    }
+
+    res.status(201).json({ inserted, skipped, errors, total: rows.length });
+  }),
+);

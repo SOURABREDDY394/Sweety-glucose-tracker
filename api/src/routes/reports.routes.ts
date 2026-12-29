@@ -5,6 +5,10 @@ import {
   getAllPeriodsOverview,
   getHeatmapData,
 } from '../services/reports.service.js';
+import {
+  getMealImpactAnalysis,
+  getClinicalInsightsAndAgp,
+} from '../services/insights.service.js';
 import { getPatientCareNotes } from '../services/doctor.service.js';
 import { requireAuth, type AuthenticatedRequest } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/error.js';
@@ -58,5 +62,27 @@ reportsRouter.get(
   asyncHandler(async (req: AuthenticatedRequest, res) => {
     const notes = await getPatientCareNotes(req.user!.id);
     res.json({ items: notes });
+  }),
+);
+
+reportsRouter.get(
+  '/meal-impact',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const data = await getMealImpactAnalysis(req.user!.id, {
+      low: req.user!.targetLow,
+      high: req.user!.targetHigh,
+    });
+    res.json(data);
+  }),
+);
+
+reportsRouter.get(
+  '/insights',
+  asyncHandler(async (req: AuthenticatedRequest, res) => {
+    const data = await getClinicalInsightsAndAgp(req.user!.id, {
+      low: req.user!.targetLow,
+      high: req.user!.targetHigh,
+    });
+    res.json(data);
   }),
 );

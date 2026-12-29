@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Copy, KeyRound, RefreshCw, Save, Stethoscope, Trash2, UserMinus } from 'lucide-react';
+import { Copy, KeyRound, Printer, RefreshCw, Save, Share2, Stethoscope, Trash2, UserMinus } from 'lucide-react';
 import { apiRequest, ApiError } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
@@ -13,6 +13,7 @@ export function CareTeamPage() {
   const navigate = useNavigate();
 
   const [notes, setNotes] = useState<CareNote[]>([]);
+  const [mtdStats, setMtdStats] = useState<{ average: number | null; estimatedA1c: number | null; inRangePct: number; count: number } | null>(null);
   const [fullName, setFullName] = useState(user?.fullName ?? '');
   const [targetLow, setTargetLow] = useState(user?.targetLow ?? 70);
   const [targetHigh, setTargetHigh] = useState(user?.targetHigh ?? 180);
@@ -30,7 +31,21 @@ export function CareTeamPage() {
     void apiRequest<{ items: CareNote[] }>('/reports/care-notes')
       .then((res) => setNotes(res.items))
       .catch(() => undefined);
+    void apiRequest<{ stats: { average: number | null; estimatedA1c: number | null; count: number; timeInRange: { inRangePct: number } } }>('/reports/summary?period=mtd')
+      .then((r) => setMtdStats({ average: r.stats.average, estimatedA1c: r.stats.estimatedA1c, inRangePct: r.stats.timeInRange.inRangePct, count: r.stats.count }))
+      .catch(() => undefined);
   }, []);
+
+  const handleCopyBrief = async () => {
+    const brief = [
+      `Sweety Glucose Passport — ${user?.fullName ?? ''}`,
+      `Target Range: ${user?.targetLow ?? 70}–${user?.targetHigh ?? 180} mg/dL`,
+      mtdStats ? `MTD Avg: ${mtdStats.average ?? '—'} mg/dL | est. A1C (GMI): ${mtdStats.estimatedA1c ?? '—'}% | TIR: ${mtdStats.inRangePct}% | Readings: ${mtdStats.count}` : '',
+      `Doctor Link Code: ${user?.inviteCode ?? '—'}`,
+    ].filter(Boolean).join('\n');
+    await navigator.clipboard.writeText(brief).catch(() => undefined);
+    toast('Copied Glucose Passport summary to clipboard!', 'ok');
+  };
 
   const handleCopyCode = async () => {
     if (!user?.inviteCode) return;
@@ -136,10 +151,23 @@ export function CareTeamPage() {
               <button type="button" onClick={handleCopyCode} className="nm-btn sm" style={{ background: '#fff', color: '#1f2433', boxShadow: '0 6px 16px rgba(0,0,0,0.16)' }}>
                 <Copy size={13} /> Copy code
               </button>
-              <button type="button" onClick={handleRegenCode} className="nm-btn sm" style={{ background: 'rgba(255,255,255,0.18)', color: '#fff', boxShadow: 'none' }}>
+              <button type="button" onClick={handleCopyBrief} className="nm-btn sm" style={{ background: 'rgba(255,255,255,0.2)', color: '#fff', boxShadow: 'none' }}>
+                <Share2 size={13} /> Copy Doctor Brief
+              </button>
+              <button type="button" onClick={() => window.print()} className="nm-btn sm no-print" style={{ background: 'rgba(255,255,255,0.16)', color: '#fff', boxShadow: 'none' }}>
+                <Printer size={13} /> Print Passport
+              </button>
+              <button type="button" onClick={handleRegenCode} className="nm-btn sm" style={{ background: 'rgba(255,255,255,0.16)', color: '#fff', boxShadow: 'none' }}>
                 <RefreshCw size={13} /> Regenerate
               </button>
             </div>
+            {mtdStats && (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 20, paddingTop: 14, borderTop: '1px solid rgba(255,255,255,0.22)', fontSize: '0.82rem' }}>
+                <div><div style={{ fontSize: '0.6rem', opacity: 0.72, fontWeight: 700 }}>MTD AVG</div><strong>{mtdStats.average ?? '—'}</strong></div>
+                <div><div style={{ fontSize: '0.6rem', opacity: 0.72, fontWeight: 700 }}>EST. A1C</div><strong>{mtdStats.estimatedA1c ? `${mtdStats.estimatedA1c}%` : '—'}</strong></div>
+                <div><div style={{ fontSize: '0.6rem', opacity: 0.72, fontWeight: 700 }}>IN RANGE</div><strong>{mtdStats.inRangePct}%</strong></div>
+              </div>
+            )}
           </div>
 
           <form onSubmit={handleSavePrefs} className="nm-card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>

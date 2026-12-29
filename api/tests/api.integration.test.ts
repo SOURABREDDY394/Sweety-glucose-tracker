@@ -275,4 +275,35 @@ describe('Sweety API integration (real Postgres via PGlite)', () => {
       .set('Authorization', `Bearer ${doctorToken}`);
     expect(blocked.status).toBe(403);
   });
+
+  it('supports bulk CSV import validation, Meal Impact intelligence, and AGP insights', async () => {
+    const imp = await request(ctx.app)
+      .post('/api/readings/import')
+      .set('Authorization', `Bearer ${patientToken}`)
+      .send({
+        rows: [
+          { readingDate: '2026-10-01', slot: 'fasting', valueMgdl: 95, mealTag: 'Overnight fast' },
+          { readingDate: '2026-10-02', slot: 'fasting', valueMgdl: 99, mealTag: 'Overnight fast' },
+          { readingDate: '2026-10-01', slot: 'fasting', valueMgdl: 105, mealTag: 'Duplicate slot' },
+          { readingDate: '2026-10-03', slot: 'lunch', valueMgdl: 999, mealTag: 'Out of range' },
+        ],
+      });
+    expect(imp.status).toBe(201);
+    expect(imp.body.inserted).toBe(2);
+    expect(imp.body.skipped).toBe(1);
+    expect(imp.body.errors.length).toBe(1);
+
+    const mealRes = await request(ctx.app)
+      .get('/api/reports/meal-impact')
+      .set('Authorization', `Bearer ${patientToken}`);
+    expect(mealRes.status).toBe(200);
+    expect(Array.isArray(mealRes.body.bestMeals)).toBe(true);
+
+    const insRes = await request(ctx.app)
+      .get('/api/reports/insights')
+      .set('Authorization', `Bearer ${patientToken}`);
+    expect(insRes.status).toBe(200);
+    expect(Array.isArray(insRes.body.insights)).toBe(true);
+    expect(insRes.body.agp.length).toBe(4);
+  });
 });

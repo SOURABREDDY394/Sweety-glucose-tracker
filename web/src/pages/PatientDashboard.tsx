@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, Check, Edit3, Flame, Plus, RefreshCw, Stethoscope, Trash2 } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, Edit3, Flame, Plus, RefreshCw, Sparkles, Stethoscope, Trash2, TrendingDown, TrendingUp } from 'lucide-react';
 import { apiRequest } from '../lib/api';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
@@ -46,17 +46,19 @@ export function PatientDashboard({
   const [heatmap, setHeatmap] = useState<Array<{ date: string; count: number; average: number | null }>>([]);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
   const [careNotes, setCareNotes] = useState<CareNote[]>([]);
+  const [insights, setInsights] = useState<Array<{ id: string; kind: 'positive' | 'warning' | 'info'; title: string; body: string; metric?: string }>>([]);
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     try {
-      const [todayRes, repRes, heatRes, alertsRes, notesRes] = await Promise.all([
+      const [todayRes, repRes, heatRes, alertsRes, notesRes, insRes] = await Promise.all([
         apiRequest<{ completedCount: number; slots: Record<Slot, Reading | null> }>(`/readings/today?date=${today}`),
         apiRequest<ReportSummary>(`/reports/summary?period=${period}&date=${today}`),
         apiRequest<{ items: Array<{ date: string; count: number; average: number | null }> }>('/reports/heatmap?days=30'),
         apiRequest<{ items: AlertItem[] }>('/alerts'),
         apiRequest<{ items: CareNote[] }>('/reports/care-notes'),
+        apiRequest<{ insights: typeof insights }>('/reports/insights').catch(() => ({ insights: [] })),
       ]);
       setTodaySlots(todayRes.slots);
       setCompletedCount(todayRes.completedCount);
@@ -65,6 +67,7 @@ export function PatientDashboard({
       setHeatmap(heatRes.items);
       setAlerts(alertsRes.items.filter((a) => !a.acknowledged).slice(0, 4));
       setCareNotes(notesRes.items.slice(0, 3));
+      setInsights(insRes.insights ?? []);
     } catch {
       toast('Failed to load dashboard data.', 'error');
     } finally {
@@ -199,6 +202,31 @@ export function PatientDashboard({
             })}
           </div>
         </div>
+
+        {/* Automated Smart Glucose Pattern Insights */}
+        {insights.length > 0 && (
+          <div style={{ marginTop: 22 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10 }}>
+              <Sparkles size={14} color="var(--acc)" />
+              <span className="kicker plain" style={{ fontSize: '0.68rem', color: 'var(--ink2)' }}>Smart Pattern Insights (Live SQL)</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 14 }}>
+              {insights.map((ins) => (
+                <div key={ins.id} className="nm-card sm interactive" style={{ padding: '15px 17px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span className={`chip ${ins.kind === 'positive' ? 'in-range' : ins.kind === 'warning' ? 'high' : 'neutral'}`}>
+                      {ins.kind === 'positive' && <TrendingDown size={11} />}
+                      {ins.kind === 'warning' && <TrendingUp size={11} />}
+                      {ins.metric || ins.kind}
+                    </span>
+                  </div>
+                  <div style={{ fontWeight: 700, fontSize: '0.94rem', marginTop: 8 }}>{ins.title}</div>
+                  <div style={{ fontSize: '0.8rem', color: 'var(--ink2)', marginTop: 4, lineHeight: 1.44 }}>{ins.body}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Active BullMQ Alerts */}
         {alerts.length > 0 && (
