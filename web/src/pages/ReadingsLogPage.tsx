@@ -39,10 +39,33 @@ export function ReadingsLogPage({
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
+  const [debouncedSearch, setDebouncedSearch] = useState(() => searchParams.get('search') ?? '');
   const [sortBy, setSortBy] = useState<'date' | 'value' | 'slot'>('date');
   const [sortOrder, setSortOrder] = useState<'desc' | 'asc'>('desc');
   const [loading, setLoading] = useState(true);
   const [importOpen, setImportOpen] = useState(false);
+
+  // Sync URL query params (e.g. clicking a Meal Impact row in Reports)
+  useEffect(() => {
+    const qSearch = searchParams.get('search') ?? '';
+    const qSlot = searchParams.get('slot');
+    const qStatus = searchParams.get('status');
+    setSearch(qSearch);
+    setDebouncedSearch(qSearch);
+    if (qSlot && ['fasting', 'breakfast', 'lunch', 'dinner'].includes(qSlot)) {
+      setSlot(qSlot as Slot);
+    }
+    if (qStatus && ['low', 'in_range', 'high'].includes(qStatus)) {
+      setStatus(qStatus as 'low' | 'in_range' | 'high');
+    }
+    setPage(1);
+  }, [searchParams]);
+
+  // Debounce free-text search so fast typing doesn't spam Postgres
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebouncedSearch(search), 250);
+    return () => window.clearTimeout(id);
+  }, [search]);
 
   const fetchReadings = useCallback(async () => {
     setLoading(true);
@@ -57,7 +80,7 @@ export function ReadingsLogPage({
       });
       if (from) params.set('from', from);
       if (to) params.set('to', to);
-      if (search.trim()) params.set('search', search.trim());
+      if (debouncedSearch.trim()) params.set('search', debouncedSearch.trim());
 
       const res = await apiRequest<{
         items: Reading[];
@@ -71,7 +94,7 @@ export function ReadingsLogPage({
     } finally {
       setLoading(false);
     }
-  }, [page, limit, slot, status, sortBy, sortOrder, from, to, search, toast]);
+  }, [page, limit, slot, status, sortBy, sortOrder, from, to, debouncedSearch, toast]);
 
   useEffect(() => {
     void fetchReadings();
@@ -140,12 +163,15 @@ export function ReadingsLogPage({
           </div>
 
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
               {([['all', 'All ranges'], ['in_range', 'In range'], ['low', 'Low'], ['high', 'Elevated']] as const).map(([key, label]) => (
                 <button key={key} type="button" onClick={() => { setStatus(key); setPage(1); }} className={`nm-btn xs ${status === key ? 'primary' : ''}`}>
                   {label}
                 </button>
               ))}
+              {loading && (
+                <span className="chip neutral" style={{ textTransform: 'none', letterSpacing: 0 }}>Updating...</span>
+              )}
             </div>
 
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>

@@ -325,19 +325,21 @@ export function DoctorDashboard() {
           {detailReadings && (
             <div className="nm-card" style={{ marginTop: 22 }}>
               <h3 style={{ margin: '0 0 12px', fontSize: '1.25rem', fontWeight: 800 }}>Recent Readings (Read-Only)</h3>
-              <div className="rows">
-                {detailReadings.items.map((r) => {
-                  const st = getGlucoseStatus(r.valueMgdl, detail.patient.targetLow, detail.patient.targetHigh);
-                  return (
-                    <div key={r.id} className="row" style={{ display: 'grid', gridTemplateColumns: '6.5rem 9rem 6rem 7rem 1fr', gap: 12, alignItems: 'center', padding: '12px 0' }}>
-                      <span style={{ fontWeight: 700, fontSize: '0.86rem' }}>{formatShortDate(r.readingDate)}</span>
-                      <span style={{ fontWeight: 600 }}>{SLOT_INFO[r.slot].label}</span>
-                      <span className="t-num" style={{ fontSize: '1.15rem', fontWeight: 800 }}>{formatGlucose(r.valueMgdl, unit)}</span>
-                      <span className={`chip ${st.key}`}>{st.label}</span>
-                      <span style={{ fontSize: '0.82rem', color: 'var(--ink2)' }}>{r.mealTag ? `[${r.mealTag}] ` : ''}{r.notes || ''}</span>
-                    </div>
-                  );
-                })}
+              <div style={{ overflowX: 'auto' }}>
+                <div className="rows" style={{ minWidth: 580 }}>
+                  {detailReadings.items.map((r) => {
+                    const st = getGlucoseStatus(r.valueMgdl, detail.patient.targetLow, detail.patient.targetHigh);
+                    return (
+                      <div key={r.id} className="row" style={{ display: 'grid', gridTemplateColumns: '6.5rem 9rem 6rem 7rem 1fr', gap: 12, alignItems: 'center', padding: '12px 0' }}>
+                        <span style={{ fontWeight: 700, fontSize: '0.86rem' }}>{formatShortDate(r.readingDate)}</span>
+                        <span style={{ fontWeight: 600 }}>{SLOT_INFO[r.slot].label}</span>
+                        <span className="t-num" style={{ fontSize: '1.15rem', fontWeight: 800 }}>{formatGlucose(r.valueMgdl, unit)}</span>
+                        <span className={`chip ${st.key}`}>{st.label}</span>
+                        <span style={{ fontSize: '0.82rem', color: 'var(--ink2)' }}>{r.mealTag ? `[${r.mealTag}] ` : ''}{r.notes || ''}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
               <Pagination page={detailReadings.pagination.page} totalPages={detailReadings.pagination.totalPages} total={detailReadings.pagination.total} limit={detailReadings.pagination.limit} onChange={setReadingsPage} />
             </div>
@@ -438,6 +440,11 @@ export function DoctorDashboard() {
                   </div>
                 </div>
               ))}
+              {filteredPatients.length === 0 && (
+                <p style={{ color: 'var(--ink2)', fontSize: '0.9rem', padding: '18px 0', margin: 0 }}>
+                  {rosterSearch.trim() ? `No patients match "${rosterSearch}".` : 'No linked patients yet. Link one using their SWT-XXXX invite code.'}
+                </p>
+              )}
             </div>
           )}
 
@@ -460,6 +467,11 @@ export function DoctorDashboard() {
                   )}
                 </div>
               ))}
+              {alerts.length === 0 && (
+                <p style={{ color: 'var(--ink2)', fontSize: '0.9rem', padding: '18px 0', margin: 0 }}>
+                  All clear — no alerts across your linked patients.
+                </p>
+              )}
             </div>
           )}
 
@@ -474,6 +486,11 @@ export function DoctorDashboard() {
                   <span style={{ fontSize: '0.76rem', color: 'var(--ink2)' }}>{formatTimeAgo(l.createdAt)}</span>
                 </div>
               ))}
+              {auditLogs.length === 0 && (
+                <p style={{ color: 'var(--ink2)', fontSize: '0.9rem', padding: '18px 0', margin: 0 }}>
+                  No audit events recorded yet.
+                </p>
+              )}
             </div>
           )}
 

@@ -83,7 +83,7 @@ export function ReadingModal({
       : Math.round(rawNum);
   const dialVal = Number.isFinite(valueMgdl) ? Math.max(40, Math.min(600, valueMgdl)) : 118;
   const existingEntry =
-    !editing && readingDate === (initialDate ?? today) ? existingSlotsForDate?.[slot] ?? null : null;
+    !editing && readingDate === today ? existingSlotsForDate?.[slot] ?? null : null;
 
   const switchUnit = (nextUnit: 'mg/dL' | 'mmol/L') => {
     if (nextUnit === inputUnit) return;

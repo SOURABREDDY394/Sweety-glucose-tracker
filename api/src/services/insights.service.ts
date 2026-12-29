@@ -115,9 +115,11 @@ export async function getMealImpactAnalysis(
       };
     });
 
-  const sortedByAvg = [...allMeals].sort((a, b) => a.average - b.average);
+  const mealOnly = allMeals.filter((m) => m.slot !== 'fasting');
+  const pool = mealOnly.length >= 2 ? mealOnly : allMeals;
+  const sortedByAvg = [...pool].sort((a, b) => a.average - b.average);
   const bestMeals = sortedByAvg.slice(0, 4);
-  const spikeTriggers = [...allMeals].sort((a, b) => b.average - a.average).slice(0, 4);
+  const spikeTriggers = [...pool].sort((a, b) => b.average - a.average).slice(0, 4);
 
   const payload = {
     overallAverage,

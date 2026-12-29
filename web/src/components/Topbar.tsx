@@ -1,7 +1,8 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Activity, BarChart3, BookOpen, Command, LogOut, Moon, Plus, Stethoscope, Sun, Users } from 'lucide-react';
+import { Activity, BarChart3, BookOpen, Clock, Command, LogOut, Moon, Plus, Stethoscope, Sun, Users } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePrefs } from '../context/PrefsContext';
+import { formatCountdown, usePostMealTimer } from './PostMealTimer';
 
 interface TopbarProps {
   onNewReading?: () => void;
@@ -17,6 +18,7 @@ function getInitials(name: string) {
 export function Topbar({ onNewReading, onOpenPalette }: TopbarProps) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme, unit, toggleUnit } = usePrefs();
+  const { timer, remainingMs, expired } = usePostMealTimer();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -52,6 +54,17 @@ export function Topbar({ onNewReading, onOpenPalette }: TopbarProps) {
             </nav>
 
             <div className="topbar-right">
+              {user.role === 'patient' && timer && (
+                <Link
+                  to="/dashboard"
+                  className={`chip hide-mobile ${expired ? 'in-range' : 'neutral'}`}
+                  title={`2-hour ${timer.slot} check-in timer`}
+                  style={{ fontFamily: 'var(--mono)', fontSize: '0.7rem' }}
+                >
+                  <Clock size={11} /> {expired ? 'CHECK IN' : formatCountdown(remainingMs)}
+                </Link>
+              )}
+
               <button type="button" onClick={toggleUnit} className="nm-btn sm hide-mobile" title="Switch mg/dL and mmol/L">
                 {unit}
               </button>

@@ -75,11 +75,24 @@ export async function runMigrations(client: DbClient = activeDb): Promise<void> 
   }
 }
 
-export async function checkDbHealth(): Promise<{ ok: boolean; latencyMs: number; error?: string }> {
+export async function checkDbHealth(): Promise<{
+  ok: boolean;
+  latencyMs: number;
+  pool?: { total: number; idle: number; waiting: number };
+  error?: string;
+}> {
   const start = Date.now();
   try {
     await query('SELECT 1 AS ok');
-    return { ok: true, latencyMs: Date.now() - start };
+    const poolStats =
+      activeDb === pool
+        ? {
+            total: pool.totalCount,
+            idle: pool.idleCount,
+            waiting: pool.waitingCount,
+          }
+        : undefined;
+    return { ok: true, latencyMs: Date.now() - start, pool: poolStats };
   } catch (err) {
     return {
       ok: false,

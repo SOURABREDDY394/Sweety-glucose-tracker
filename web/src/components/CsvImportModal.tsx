@@ -17,6 +17,22 @@ const SAMPLE_CSV = `date,slot,value_mgdl,meal_tag,notes
 2026-10-12,lunch,142,Dal & rice,Busy afternoon
 2026-10-12,dinner,124,Soup & greens,Early dinner`;
 
+const VALID_SLOTS = ['fasting', 'breakfast', 'lunch', 'dinner'];
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+function validateParsedRow(r: ParsedRow): string | null {
+  if (!ISO_DATE.test(r.readingDate)) return 'date must be YYYY-MM-DD';
+  const slotLow = r.slot.toLowerCase();
+  if (!VALID_SLOTS.includes(slotLow)) return 'slot must be fasting, breakfast, lunch, or dinner';
+  const val = Number(r.valueMgdl);
+  if (!Number.isFinite(val) || !Number.isInteger(val) || val < 40 || val > 600) {
+    return 'value must be an integer 40–600 mg/dL';
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  if (r.readingDate > today) return 'future date not allowed';
+  return null;
+}
+
 function parseCsvText(raw: string): ParsedRow[] {
   const lines = raw
     .split(/\r?\n/)
@@ -24,7 +40,9 @@ function parseCsvText(raw: string): ParsedRow[] {
     .filter((l) => l && !l.startsWith('#'));
   if (lines.length === 0) return [];
 
-  const startIdx = lines[0].toLowerCase().includes('date') ? 1 : 0;
+  const first = lines[0].toLowerCase();
+  const hasHeader = first.includes('slot') && first.includes('value');
+  const startIdx = hasHeader ? 1 : 0;
   return lines.slice(startIdx).map((line) => {
     const cols = line.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
     return {
@@ -59,6 +77,10 @@ export function CsvImportModal({
   if (!open) return null;
 
   const preview = parseCsvText(text);
+  const rowIssues = preview
+    .map((r, i) => ({ row: i + 1, message: validateParsedRow(r) }))
+    .filter((x): x is { row: number; message: string } => Boolean(x.message));
+  const validCount = preview.length - rowIssues.length;
 
   const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -142,8 +164,22 @@ export function CsvImportModal({
         />
 
         {preview.length > 0 && !result && (
-          <div style={{ marginTop: 10, fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink2)' }}>
-            Parsed {preview.length} row{preview.length > 1 ? 's' : ''} ready to validate &amp; import.
+          <div style={{ marginTop: 10, fontSize: '0.78rem' }}>
+            <div style={{ fontWeight: 700, color: rowIssues.length > 0 ? 'var(--high)' : 'var(--ok)' }}>
+              Parsed {preview.length} row{preview.length > 1 ? 's' : ''} · {validCount} valid{rowIssues.length > 0 ? ` · ${rowIssues.length} invalid` : ' · ready to import'}
+            </div>
+            {rowIssues.length > 0 && (
+              <div style={{ marginTop: 6, padding: '8px 12px', borderRadius: 10, background: 'var(--high-soft)', color: 'var(--high)', fontSize: '0.74rem' }}>
+                {rowIssues.slice(0, 4).map((iss) => (
+                  <div key={iss.row}>Row {iss.row}: {iss.message}</div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+        {text.trim().length > 0 && preview.length === 0 && !result && (
+          <div style={{ marginTop: 10, padding: '8px 12px', borderRadius: 10, background: 'var(--high-soft)', color: 'var(--high)', fontSize: '0.76rem', fontWeight: 600 }}>
+            No data rows found. Use format: <code className="mono">YYYY-MM-DD,slot,value_mgdl,meal_tag,notes</code>
           </div>
         )}
 

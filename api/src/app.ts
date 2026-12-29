@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -52,6 +53,20 @@ export function createApp() {
     app.use(morgan('dev'));
   }
 
+  app.use((req, res, next) => {
+    const reqId = (req.headers['x-request-id'] as string) || crypto.randomUUID();
+    const start = Date.now();
+    res.setHeader('X-Request-Id', reqId);
+    const originalWriteHead = res.writeHead.bind(res);
+    res.writeHead = function (...args: Parameters<typeof res.writeHead>) {
+      if (!res.headersSent) {
+        res.setHeader('X-Response-Time', `${Date.now() - start}ms`);
+      }
+      return originalWriteHead(...args);
+    } as typeof res.writeHead;
+    next();
+  });
+
   app.use('/api', rateLimit());
 
   if (process.env.VERCEL) {
@@ -64,7 +79,20 @@ export function createApp() {
       if (!dbInit) {
         dbInit = (async () => {
           try {
-            await runMigrations();
+            // Fast check avoids running full DDL on every warm/cold lambda boot
+            let needsMigrate = false;
+            try {
+              await query('SELECT 1 FROM users LIMIT 1');
+            } catch (err) {
+              if ((err as { code?: string })?.code === '42P01') {
+                needsMigrate = true;
+              } else {
+                throw err;
+              }
+            }
+            if (needsMigrate) {
+              await runMigrations();
+            }
             if (process.env.AUTO_SEED_DEMO === 'true') {
               const existing = await query<{ count: string }>(
                 `SELECT COUNT(*)::text AS count FROM users WHERE email = 'sourab@sweety.health'`,

@@ -126,7 +126,7 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
                       {rep.label}
                     </span>
                     <span style={{ fontSize: '0.66rem', fontWeight: 700, opacity: 0.85 }}>
-                      {rep.cached ? 'REDIS HIT' : 'SQL'}
+                      {rep.cached ? (health?.dependencies.redis.stats.tier === 'redis' ? 'REDIS HIT' : 'CACHE HIT') : 'LIVE'}
                     </span>
                   </div>
 
@@ -160,7 +160,7 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: '0.86rem' }} className="tabular">
                 <span>Median: <strong>{formatGlucose(selected.stats.median, unit)}</strong></span>
-                <span>SD: <strong>{selected.stats.stdDev ?? '—'}</strong></span>
+                <span>SD: <strong>{selected.stats.stdDev !== null ? formatGlucose(selected.stats.stdDev, unit) : '—'}</strong></span>
                 <span>CV: <strong>{selected.stats.cvPercent !== null ? `${selected.stats.cvPercent}%` : '—'}</strong></span>
                 <span>GMI (eA1C): <strong style={{ color: 'var(--acc-strong)' }}>{selected.stats.estimatedA1c ? `${selected.stats.estimatedA1c}%` : '—'}</strong></span>
               </div>
@@ -173,19 +173,21 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
               <SlotBarChart slots={selected.slots} unit={unit} height={250} />
             </div>
 
-            <div className="rows" style={{ marginTop: 22 }}>
-              <div className="kicker plain" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.7fr 0.8fr 0.8fr 0.8fr', gap: 12, padding: '10px 0', color: 'var(--ink3)' }}>
-                <span>Slot</span><span>Count</span><span>Average</span><span>Highest</span><span>Lowest</span>
-              </div>
-              {selected.slots.map((s) => (
-                <div key={s.slot} className="row" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.7fr 0.8fr 0.8fr 0.8fr', gap: 12, padding: '12px 0', fontSize: '0.92rem' }}>
-                  <strong>{s.label}</strong>
-                  <span className="tabular">{s.count}</span>
-                  <span className="tabular" style={{ fontWeight: 700, color: 'var(--acc-strong)' }}>{formatGlucose(s.average, unit)}</span>
-                  <span className="tabular">{formatGlucose(s.highest, unit)}</span>
-                  <span className="tabular">{formatGlucose(s.lowest, unit)}</span>
+            <div style={{ overflowX: 'auto', marginTop: 22 }}>
+              <div className="rows" style={{ minWidth: 460 }}>
+                <div className="kicker plain" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.7fr 0.8fr 0.8fr 0.8fr', gap: 12, padding: '10px 0', color: 'var(--ink3)' }}>
+                  <span>Slot</span><span>Count</span><span>Average</span><span>Highest</span><span>Lowest</span>
                 </div>
-              ))}
+                {selected.slots.map((s) => (
+                  <div key={s.slot} className="row" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.7fr 0.8fr 0.8fr 0.8fr', gap: 12, padding: '12px 0', fontSize: '0.92rem' }}>
+                    <strong>{s.label}</strong>
+                    <span className="tabular">{s.count}</span>
+                    <span className="tabular" style={{ fontWeight: 700, color: 'var(--acc-strong)' }}>{formatGlucose(s.average, unit)}</span>
+                    <span className="tabular">{formatGlucose(s.highest, unit)}</span>
+                    <span className="tabular">{formatGlucose(s.lowest, unit)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -197,36 +199,60 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
               <span className="kicker plain" style={{ fontSize: '0.64rem', color: 'var(--ink3)' }}>Ambulatory Glucose Profile (60 Days)</span>
               <h3 style={{ margin: '2px 0 0', fontSize: '1.35rem', fontWeight: 800 }}>Percentile bands by slot</h3>
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-              {agp.map((row) => {
-                const maxScale = 280;
-                const pct = (v: number | null) => v === null ? 0 : Math.max(0, Math.min(100, ((v - 40) / (maxScale - 40)) * 100));
-                return (
-                  <div key={row.slot} style={{ display: 'grid', gridTemplateColumns: '110px 1fr 110px', gap: 14, alignItems: 'center' }}>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{row.label}</div>
-                      <div style={{ fontSize: '0.7rem', color: 'var(--ink3)' }}>n={row.count}</div>
+            <div style={{ overflowX: 'auto' }}>
+              <div style={{ minWidth: 520, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {agp.map((row) => {
+                  const maxScale = 280;
+                  const pct = (v: number | null) => v === null ? 0 : Math.max(0, Math.min(100, ((v - 40) / (maxScale - 40)) * 100));
+                  return (
+                    <div key={row.slot} style={{ display: 'grid', gridTemplateColumns: '120px 1fr 110px', gap: 14, alignItems: 'center' }}>
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>{row.label}</div>
+                        <div style={{ fontSize: '0.7rem', color: 'var(--ink3)' }}>n={row.count}</div>
+                      </div>
+                      <div style={{ position: 'relative', height: 22, borderRadius: 999, background: 'var(--surface-soft)', boxShadow: 'var(--nm-in-sm)', overflow: 'hidden' }}>
+                        {/* Shaded target range band */}
+                        <div
+                          title={`Target range: ${targetLow}–${targetHigh} mg/dL`}
+                          style={{
+                            position: 'absolute',
+                            top: 0,
+                            bottom: 0,
+                            left: `${pct(targetLow)}%`,
+                            width: `${Math.max(0, pct(targetHigh) - pct(targetLow))}%`,
+                            background: 'var(--ok-soft)',
+                          }}
+                        />
+                        {row.p10 !== null && row.p90 !== null && (
+                          <div title={`P10–P90: ${formatGlucose(row.p10, unit)}–${formatGlucose(row.p90, unit)} ${unit}`} style={{ position: 'absolute', top: 6, height: 10, left: `${pct(row.p10)}%`, width: `${Math.max(2, pct(row.p90) - pct(row.p10))}%`, borderRadius: 999, background: 'var(--acc-soft)' }} />
+                        )}
+                        {row.p25 !== null && row.p75 !== null && (
+                          <div title={`P25–P75: ${formatGlucose(row.p25, unit)}–${formatGlucose(row.p75, unit)} ${unit}`} style={{ position: 'absolute', top: 4, height: 14, left: `${pct(row.p25)}%`, width: `${Math.max(2, pct(row.p75) - pct(row.p25))}%`, borderRadius: 999, background: 'var(--acc)', opacity: 0.78 }} />
+                        )}
+                        {row.p50 !== null && (
+                          <div title={`Median (P50): ${formatGlucose(row.p50, unit)} ${unit}`} style={{ position: 'absolute', top: 2, bottom: 2, width: 4, left: `calc(${pct(row.p50)}% - 2px)`, borderRadius: 999, background: 'var(--ink)' }} />
+                        )}
+                      </div>
+                      <div className="mono" style={{ fontSize: '0.74rem', textAlign: 'right', color: 'var(--ink2)' }}>
+                        P50: <strong style={{ color: 'var(--ink)' }}>{formatGlucose(row.p50, unit)}</strong>
+                      </div>
                     </div>
-                    <div style={{ position: 'relative', height: 22, borderRadius: 999, background: 'var(--surface-soft)', boxShadow: 'var(--nm-in-sm)' }}>
-                      {row.p10 !== null && row.p90 !== null && (
-                        <div title={`P10–P90: ${row.p10}–${row.p90}`} style={{ position: 'absolute', top: 6, height: 10, left: `${pct(row.p10)}%`, width: `${Math.max(2, pct(row.p90) - pct(row.p10))}%`, borderRadius: 999, background: 'var(--acc-soft)' }} />
-                      )}
-                      {row.p25 !== null && row.p75 !== null && (
-                        <div title={`P25–P75: ${row.p25}–${row.p75}`} style={{ position: 'absolute', top: 4, height: 14, left: `${pct(row.p25)}%`, width: `${Math.max(2, pct(row.p75) - pct(row.p25))}%`, borderRadius: 999, background: 'var(--acc)', opacity: 0.72 }} />
-                      )}
-                      {row.p50 !== null && (
-                        <div title={`Median (P50): ${row.p50}`} style={{ position: 'absolute', top: 1, bottom: 1, width: 4, left: `calc(${pct(row.p50)}% - 2px)`, borderRadius: 999, background: 'var(--ink)' }} />
-                      )}
-                    </div>
-                    <div className="mono" style={{ fontSize: '0.74rem', textAlign: 'right', color: 'var(--ink2)' }}>
-                      P50: <strong style={{ color: 'var(--ink)' }}>{formatGlucose(row.p50, unit)}</strong>
-                    </div>
+                  );
+                })}
+                {/* Numeric X-axis ticks */}
+                <div style={{ display: 'grid', gridTemplateColumns: '120px 1fr 110px', gap: 14 }}>
+                  <span />
+                  <div className="mono" style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.68rem', color: 'var(--ink3)' }}>
+                    {[40, 100, 160, 220, 280].map((v) => (
+                      <span key={v}>{formatGlucose(v, unit)}</span>
+                    ))}
                   </div>
-                );
-              })}
+                  <span className="mono" style={{ fontSize: '0.66rem', textAlign: 'right', color: 'var(--ink3)' }}>{unit}</span>
+                </div>
+              </div>
             </div>
-            <div style={{ fontSize: '0.7rem', color: 'var(--ink3)', marginTop: 12 }}>
-              Outer band = P10–P90 · Inner band = P25–P75 (IQR) · Tick = Median (P50)
+            <div style={{ fontSize: '0.7rem', color: 'var(--ink3)', marginTop: 10 }}>
+              Green shade = Target ({formatGlucose(targetLow, unit)}–{formatGlucose(targetHigh, unit)} {unit}) · Outer band = P10–P90 · Inner band = P25–P75 (IQR) · Tick = Median (P50)
             </div>
           </div>
         )}
@@ -351,13 +377,17 @@ export function ReportsPage({ refreshKey }: { refreshKey: number }) {
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--line2)', paddingBottom: 10 }}>
                   <span>PostgreSQL</span>
                   <strong style={{ color: health.dependencies.postgres.ok ? 'var(--ok)' : 'var(--high)' }}>
-                    {health.dependencies.postgres.ok ? `CONNECTED · ${health.dependencies.postgres.latencyMs}ms` : 'OFFLINE'}
+                    {health.dependencies.postgres.ok
+                      ? `CONNECTED · ${health.dependencies.postgres.latencyMs}ms${health.dependencies.postgres.pool ? ` (${health.dependencies.postgres.pool.idle}/${health.dependencies.postgres.pool.total} idle)` : ''}`
+                      : 'OFFLINE'}
                   </strong>
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--line2)', paddingBottom: 10 }}>
-                  <span>Redis Cache</span>
+                  <span>Cache Tier</span>
                   <strong style={{ color: health.dependencies.redis.ok ? 'var(--ok)' : 'var(--acc-strong)' }}>
-                    {health.dependencies.redis.ok ? `READY · ${health.dependencies.redis.latencyMs}ms` : health.dependencies.redis.status.toUpperCase()}
+                    {health.dependencies.redis.ok
+                      ? `REDIS · ${health.dependencies.redis.latencyMs}ms`
+                      : (health.dependencies.redis.stats.tier ?? 'memory-lru').toUpperCase()}
                   </strong>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, fontSize: '0.8rem' }}>

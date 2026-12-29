@@ -146,6 +146,8 @@ export function GlucoseDial({
   const labelMin = polar(cx, cy, 138, START_ANGLE);
   const labelMax = polar(cx, cy, 138, START_ANGLE + SWEEP_ANGLE);
 
+  const mid = Math.round((min + max) / 2);
+
   return (
     <div
       style={{
@@ -233,14 +235,15 @@ export function GlucoseDial({
           </span>
           <span
             style={{
-              fontSize: Math.max(8, size * 0.028),
+              fontSize: Math.max(7.5, size * 0.024),
               fontWeight: 700,
-              letterSpacing: '0.1em',
+              letterSpacing: '0.07em',
               textTransform: 'uppercase',
               color: arcColor,
+              whiteSpace: 'nowrap',
             }}
           >
-            {subtitle ?? `${status.label} · ${mgdlToMmol(clamped).toFixed(1)} mmol`}
+            {subtitle ?? (unit === 'mmol/L' ? status.label : `${status.label} · ${mgdlToMmol(clamped).toFixed(1)}`)}
           </span>
         </div>
 
@@ -263,13 +266,13 @@ export function GlucoseDial({
         >
           {/* Scale labels */}
           <text x={labelMin.x} y={labelMin.y + 4} textAnchor="middle" fill="var(--ink3)" fontSize="11" fontWeight="700">
-            {min}
+            {formatGlucose(min, unit)}
           </text>
           <text x={labelMid.x} y={labelMid.y + 2} textAnchor="middle" fill="var(--ink3)" fontSize="11" fontWeight="700">
-            320
+            {formatGlucose(mid, unit)}
           </text>
           <text x={labelMax.x} y={labelMax.y + 4} textAnchor="middle" fill="var(--ink3)" fontSize="11" fontWeight="700">
-            {max}
+            {formatGlucose(max, unit)}
           </text>
 
           {/* Inactive track arc */}

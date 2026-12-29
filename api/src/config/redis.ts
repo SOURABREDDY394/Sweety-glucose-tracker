@@ -8,7 +8,48 @@ export const cacheStats = {
   hits: 0,
   misses: 0,
   invalidations: 0,
+  tier: 'memory-lru' as 'redis' | 'memory-lru',
 };
+
+// Bounded in-process LRU fallback so warm API instances still serve repeat
+// report queries in <2ms even when Redis is unavailable.
+const MAX_MEM_KEYS = 250;
+const memoryCache = new Map<string, { raw: string; expiresAt: number }>();
+
+function memGet<T>(key: string): T | null {
+  const hit = memoryCache.get(key);
+  if (!hit) return null;
+  if (hit.expiresAt <= Date.now()) {
+    memoryCache.delete(key);
+    return null;
+  }
+  // Refresh LRU order
+  memoryCache.delete(key);
+  memoryCache.set(key, hit);
+  return JSON.parse(hit.raw) as T;
+}
+
+function memSet(key: string, value: unknown, ttlSeconds: number) {
+  if (memoryCache.size >= MAX_MEM_KEYS) {
+    const oldest = memoryCache.keys().next().value;
+    if (oldest) memoryCache.delete(oldest);
+  }
+  memoryCache.set(key, {
+    raw: JSON.stringify(value),
+    expiresAt: Date.now() + ttlSeconds * 1000,
+  });
+}
+
+function memInvalidatePrefix(prefix: string): number {
+  let removed = 0;
+  for (const key of Array.from(memoryCache.keys())) {
+    if (key.startsWith(prefix)) {
+      memoryCache.delete(key);
+      removed += 1;
+    }
+  }
+  return removed;
+}
 
 export function initRedis(): Redis | null {
   if (env.NODE_ENV === 'test') {
@@ -58,22 +99,29 @@ export function isRedisReady(): boolean {
 }
 
 export async function cacheGet<T>(key: string): Promise<T | null> {
-  if (!isRedisReady() || !redisClient) {
-    cacheStats.misses += 1;
-    return null;
-  }
-  try {
-    const raw = await redisClient.get(key);
-    if (!raw) {
+  if (env.NODE_ENV === 'test') return null;
+  if (isRedisReady() && redisClient) {
+    cacheStats.tier = 'redis';
+    try {
+      const raw = await redisClient.get(key);
+      if (raw) {
+        cacheStats.hits += 1;
+        return JSON.parse(raw) as T;
+      }
       cacheStats.misses += 1;
       return null;
+    } catch {
+      // fall through to memory LRU
     }
-    cacheStats.hits += 1;
-    return JSON.parse(raw) as T;
-  } catch {
-    cacheStats.misses += 1;
-    return null;
   }
+  cacheStats.tier = 'memory-lru';
+  const local = memGet<T>(key);
+  if (local) {
+    cacheStats.hits += 1;
+    return local;
+  }
+  cacheStats.misses += 1;
+  return null;
 }
 
 export async function cacheSet(
@@ -81,25 +129,31 @@ export async function cacheSet(
   value: unknown,
   ttlSeconds: number = env.REPORTS_CACHE_TTL_SECONDS,
 ): Promise<void> {
-  if (!isRedisReady() || !redisClient) return;
-  try {
-    await redisClient.set(key, JSON.stringify(value), 'EX', ttlSeconds);
-  } catch {
-    // Non-fatal cache write failure
+  if (env.NODE_ENV === 'test') return;
+  if (isRedisReady() && redisClient) {
+    try {
+      await redisClient.set(key, JSON.stringify(value), 'EX', ttlSeconds);
+      return;
+    } catch {
+      // fall through
+    }
   }
+  memSet(key, value, Math.min(ttlSeconds, 120));
 }
 
 export async function invalidateUserReportCache(userId: string): Promise<number> {
-  if (!isRedisReady() || !redisClient) return 0;
+  const prefix = `sweety:reports:${userId}:`;
+  const memDeleted = memInvalidatePrefix(prefix);
+  cacheStats.invalidations += memDeleted;
+  if (!isRedisReady() || !redisClient) return memDeleted;
   try {
-    const pattern = `sweety:reports:${userId}:*`;
-    const keys = await redisClient.keys(pattern);
-    if (keys.length === 0) return 0;
+    const keys = await redisClient.keys(`${prefix}*`);
+    if (keys.length === 0) return memDeleted;
     const deleted = await redisClient.del(...keys);
     cacheStats.invalidations += deleted;
-    return deleted;
+    return deleted + memDeleted;
   } catch {
-    return 0;
+    return memDeleted;
   }
 }
 

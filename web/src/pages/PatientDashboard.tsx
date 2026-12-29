@@ -16,6 +16,30 @@ import {
 import type { AlertItem, CareNote, Reading, ReportSummary } from '../lib/types';
 import { ConsistencyHeatmap, GlucoseTrendChart, SlotBarChart, TimeInRangeBar } from '../components/Charts';
 import { GlucoseDial } from '../components/GlucoseDial';
+import { PostMealTimer } from '../components/PostMealTimer';
+
+function convertInlineMgdl(text: string, unit: 'mg/dL' | 'mmol/L'): string {
+  if (unit === 'mg/dL') return text;
+  return text.replace(/([+-]?)(\d+(?:\.\d+)?)\s*mg\/dL/gi, (_m, sign, numStr) => {
+    const num = Number(numStr);
+    if (!Number.isFinite(num)) return _m;
+    return `${sign}${(num / 18.0182).toFixed(1)} mmol/L`;
+  });
+}
+
+function convertInsightMetric(metric: string | undefined, kind: string, unit: 'mg/dL' | 'mmol/L'): string {
+  if (!metric) return kind;
+  if (unit === 'mg/dL') return metric;
+  if (metric.startsWith('<')) {
+    const n = Number(metric.slice(1));
+    return Number.isFinite(n) ? `<${(n / 18.0182).toFixed(1)}` : metric;
+  }
+  if (metric.endsWith(' med')) {
+    const n = Number(metric.replace(' med', ''));
+    return Number.isFinite(n) ? `${(n / 18.0182).toFixed(1)} med` : metric;
+  }
+  return convertInlineMgdl(metric, unit);
+}
 
 interface PatientDashboardProps {
   refreshKey: number;
@@ -120,14 +144,14 @@ export function PatientDashboard({
           <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
             {summary && (
               <span className={`chip ${summary.cached ? 'in-range' : 'neutral'}`}>
-                {summary.cached ? 'Redis HIT' : 'Live SQL'}
+                {summary.cached ? 'Cache HIT' : 'Live Data'}
               </span>
             )}
             <span className="chip neutral">
-              <Flame size={12} /> {summary?.streakDays ?? 0}d streak
+              <Flame size={12} /> {summary ? `${summary.streakDays}d streak` : '— streak'}
             </span>
             <button type="button" className="nm-icon-btn sm" onClick={loadData} title="Refresh">
-              <RefreshCw size={14} />
+              <RefreshCw size={14} className={loading ? 'spin' : undefined} />
             </button>
           </div>
         </div>
@@ -141,8 +165,8 @@ export function PatientDashboard({
               unit={unit}
               size={220}
               showControls={false}
-              eyebrow={`${period.replace('_', ' ')} AVG`}
-              subtitle={`${completedCount}/4 SLOTS TODAY`}
+              eyebrow={summary ? `${period.replace('_', ' ')} AVG` : 'LOADING'}
+              subtitle={summary ? `${completedCount}/4 SLOTS TODAY` : 'SYNCING...'}
               targetLow={targetLow}
               targetHigh={targetHigh}
             />
@@ -212,27 +236,39 @@ export function PatientDashboard({
           </div>
         </div>
 
+        {/* 2-Hour Post-Meal Check-In Timer */}
+        <PostMealTimer
+          onLogSlot={(slot) => onLogSlot(slot, today)}
+          onStartToast={(slot) => toast(`2-hour ${SLOT_INFO[slot].label.toLowerCase()} check-in timer started.`, 'info')}
+        />
+
         {/* Automated Smart Glucose Pattern Insights */}
         {insights.length > 0 && (
           <div style={{ marginTop: 22 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 10 }}>
               <Sparkles size={14} color="var(--acc)" />
-              <span className="kicker plain" style={{ fontSize: '0.68rem', color: 'var(--ink2)' }}>Smart Pattern Insights (Live SQL)</span>
+              <span className="kicker plain" style={{ fontSize: '0.68rem', color: 'var(--ink2)' }}>Smart Pattern Insights</span>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 14 }}>
-              {insights.map((ins) => (
-                <div key={ins.id} className="nm-card sm interactive" style={{ padding: '15px 17px' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                    <span className={`chip ${ins.kind === 'positive' ? 'in-range' : ins.kind === 'warning' ? 'high' : 'neutral'}`}>
-                      {ins.kind === 'positive' && <TrendingDown size={11} />}
-                      {ins.kind === 'warning' && <TrendingUp size={11} />}
-                      {ins.metric || ins.kind}
-                    </span>
+              {insights.map((ins) => {
+                const isDown = ins.id === 'lows' || ins.id === 'wow-good';
+                const isUp = ins.id === 'wow-up' || ins.id === 'peak-slot' || ins.id === 'fasting-high';
+                return (
+                  <div key={ins.id} className="nm-card sm interactive" style={{ padding: '15px 17px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <span className={`chip ${ins.kind === 'positive' ? 'in-range' : ins.kind === 'warning' ? 'high' : 'neutral'}`} style={{ textTransform: 'none', letterSpacing: '0.02em' }}>
+                        {isDown && <TrendingDown size={11} />}
+                        {!isDown && isUp && <TrendingUp size={11} />}
+                        {convertInsightMetric(ins.metric, ins.kind, unit)}
+                      </span>
+                    </div>
+                    <div style={{ fontWeight: 700, fontSize: '0.94rem', marginTop: 8 }}>{ins.title}</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--ink2)', marginTop: 4, lineHeight: 1.44 }}>
+                      {convertInlineMgdl(ins.body, unit)}
+                    </div>
                   </div>
-                  <div style={{ fontWeight: 700, fontSize: '0.94rem', marginTop: 8 }}>{ins.title}</div>
-                  <div style={{ fontSize: '0.8rem', color: 'var(--ink2)', marginTop: 4, lineHeight: 1.44 }}>{ins.body}</div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -243,7 +279,7 @@ export function PatientDashboard({
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <AlertTriangle size={15} color="var(--high)" />
               <span className="kicker plain" style={{ color: 'var(--high)', fontSize: '0.7rem' }}>
-                {alerts.length} Active Glucose Alert{alerts.length > 1 ? 's' : ''} (BullMQ)
+                {alerts.length} Active Glucose Alert{alerts.length > 1 ? 's' : ''}
               </span>
             </div>
             <div className="rows" style={{ borderTopColor: 'rgba(209,72,98,0.2)' }}>
@@ -277,12 +313,18 @@ export function PatientDashboard({
           </div>
 
           <div style={{ fontSize: '0.78rem', color: 'var(--ink2)', marginTop: 12 }}>
-            {summary?.label} ({summary?.from} → {summary?.to}) · {summary?.comparison.label}
-            {summary?.comparison.avgDelta !== null && summary?.comparison.avgDelta !== undefined && (
-              <strong style={{ marginLeft: 10, color: summary.comparison.avgDelta <= 0 ? 'var(--ok)' : 'var(--high)' }}>
-                {summary.comparison.avgDelta > 0 ? '+' : ''}
-                {formatGlucose(summary.comparison.avgDelta, unit)} {unit} avg
-              </strong>
+            {summary ? (
+              <>
+                {summary.label} ({summary.from} → {summary.to}) · {summary.comparison.label}
+                {summary.comparison.avgDelta !== null && summary.comparison.avgDelta !== undefined && (
+                  <strong style={{ marginLeft: 10, color: summary.comparison.avgDelta <= 0 ? 'var(--ok)' : 'var(--high)' }}>
+                    {summary.comparison.avgDelta > 0 ? '+' : ''}
+                    {formatGlucose(summary.comparison.avgDelta, unit)} {unit} avg
+                  </strong>
+                )}
+              </>
+            ) : (
+              <span>Loading period summary...</span>
             )}
           </div>
 

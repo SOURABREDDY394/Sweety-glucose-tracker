@@ -2,12 +2,12 @@ import { X } from 'lucide-react';
 
 const SHORTCUTS = [
   { key: 'N', desc: 'Open Dial-In reading logger' },
-  { key: 'Ctrl + K', desc: 'Open Command Palette' },
+  { key: 'Ctrl + K', desc: 'Command Palette & quick log ("lunch 142")' },
   { key: 'U', desc: 'Toggle display unit (mg/dL ↔ mmol/L)' },
-  { key: 'T', desc: 'Toggle Light / Dark neumorphic theme' },
+  { key: 'T', desc: 'Toggle Light / Dark theme' },
   { key: '?', desc: 'Toggle Keyboard Shortcuts cheatsheet' },
-  { key: '← / →', desc: 'Spin rotary GlucoseDial ±1 mg/dL' },
-  { key: 'Shift + ← / →', desc: 'Spin rotary GlucoseDial ±10 mg/dL' },
+  { key: '← / →', desc: 'Spin rotary glucose dial ±1 mg/dL' },
+  { key: 'Shift + ← / →', desc: 'Spin rotary glucose dial ±10 mg/dL' },
   { key: 'Esc', desc: 'Close any open modal or palette' },
 ];
 

@@ -132,12 +132,21 @@ export interface ExportJob {
 export interface HealthInfo {
   status: string;
   dependencies: {
-    postgres: { ok: boolean; latencyMs: number };
+    postgres: {
+      ok: boolean;
+      latencyMs: number;
+      pool?: { total: number; idle: number; waiting: number };
+    };
     redis: {
       ok: boolean;
       status: string;
       latencyMs: number;
-      stats: { hits: number; misses: number; invalidations: number };
+      stats: {
+        hits: number;
+        misses: number;
+        invalidations: number;
+        tier?: 'redis' | 'memory-lru';
+      };
     };
     bullmq: {
       backend: string;

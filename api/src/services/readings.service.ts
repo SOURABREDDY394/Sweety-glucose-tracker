@@ -89,6 +89,7 @@ export const updateReadingSchema = z
 export const listReadingsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(12),
+  cursor: z.string().trim().max(200).optional(),
   slot: z.enum([...SLOTS, 'all']).default('all'),
   from: z.string().regex(DATE_REGEX).optional(),
   to: z.string().regex(DATE_REGEX).optional(),
@@ -97,6 +98,38 @@ export const listReadingsQuerySchema = z.object({
   sortOrder: z.enum(['asc', 'desc']).default('desc'),
   status: z.enum(['all', 'low', 'in_range', 'high']).default('all'),
 });
+
+interface ReadingsCursor {
+  d: string;
+  r: number;
+  id: string;
+}
+
+function encodeCursor(c: ReadingsCursor): string {
+  return Buffer.from(JSON.stringify(c), 'utf8').toString('base64url');
+}
+
+function decodeCursor(raw?: string): ReadingsCursor | null {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8')) as Partial<ReadingsCursor>;
+    if (
+      typeof parsed.d === 'string' &&
+      DATE_REGEX.test(parsed.d) &&
+      typeof parsed.r === 'number' &&
+      Number.isInteger(parsed.r) &&
+      parsed.r >= 1 &&
+      parsed.r <= 4 &&
+      typeof parsed.id === 'string' &&
+      parsed.id.length > 0
+    ) {
+      return { d: parsed.d, r: parsed.r, id: parsed.id };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
 
 export interface ReadingDto {
   id: string;
@@ -183,12 +216,13 @@ export async function listReadings(
 
   const where = conditions.join(' AND ');
   const dir = params.sortOrder === 'asc' ? 'ASC' : 'DESC';
+  const slotRankSql = `CASE slot WHEN 'fasting' THEN 1 WHEN 'breakfast' THEN 2 WHEN 'lunch' THEN 3 WHEN 'dinner' THEN 4 END`;
 
-  let orderExpr = `reading_date ${dir}, CASE slot WHEN 'fasting' THEN 1 WHEN 'breakfast' THEN 2 WHEN 'lunch' THEN 3 WHEN 'dinner' THEN 4 END ${dir}`;
+  let orderExpr = `reading_date ${dir}, ${slotRankSql} ${dir}, id ${dir}`;
   if (params.sortBy === 'value') {
-    orderExpr = `value_mgdl ${dir}, reading_date DESC`;
+    orderExpr = `value_mgdl ${dir}, reading_date DESC, id DESC`;
   } else if (params.sortBy === 'slot') {
-    orderExpr = `CASE slot WHEN 'fasting' THEN 1 WHEN 'breakfast' THEN 2 WHEN 'lunch' THEN 3 WHEN 'dinner' THEN 4 END ${dir}, reading_date DESC`;
+    orderExpr = `${slotRankSql} ${dir}, reading_date DESC, id DESC`;
   }
 
   const countRes = await query<{ count: string }>(
@@ -197,26 +231,60 @@ export async function listReadings(
   );
   const total = Number(countRes.rows[0]?.count ?? 0);
   const totalPages = Math.max(1, Math.ceil(total / params.limit));
-  const offset = (params.page - 1) * params.limit;
+
+  const decodedCursor = params.sortBy === 'date' ? decodeCursor(params.cursor) : null;
+  const pageConditions = [...conditions];
+  const pageValues = [...values];
+  let pageIdx = idx;
+  let offsetClause = '';
+
+  if (decodedCursor) {
+    const cmp = params.sortOrder === 'asc' ? '>' : '<';
+    pageConditions.push(
+      `(reading_date, ${slotRankSql}, id) ${cmp} ($${pageIdx++}::date, $${pageIdx++}::int, $${pageIdx++}::uuid)`,
+    );
+    pageValues.push(decodedCursor.d, decodedCursor.r, decodedCursor.id);
+  } else {
+    const offset = (params.page - 1) * params.limit;
+    offsetClause = `OFFSET $${pageIdx + 1}`;
+    pageValues.push(params.limit, offset);
+  }
+
+  const pageWhere = pageConditions.join(' AND ');
+  const fetchLimit = decodedCursor ? params.limit + 1 : params.limit;
+  const finalValues = decodedCursor ? [...pageValues, fetchLimit] : pageValues;
 
   const dataRes = await query(
     `SELECT id, user_id, reading_date, slot, value_mgdl, notes, meal_tag, recorded_at, created_at, updated_at
      FROM glucose_readings
-     WHERE ${where}
+     WHERE ${pageWhere}
      ORDER BY ${orderExpr}
-     LIMIT $${idx++} OFFSET $${idx++}`,
-    [...values, params.limit, offset],
+     LIMIT $${pageIdx} ${offsetClause}`,
+    finalValues,
   );
 
+  const hasMoreCursor = decodedCursor ? dataRes.rows.length > params.limit : false;
+  const rawItems = hasMoreCursor ? dataRes.rows.slice(0, params.limit) : dataRes.rows;
+  const mappedItems = rawItems.map((r) => mapReading(r as Parameters<typeof mapReading>[0]));
+
+  const last = mappedItems[mappedItems.length - 1];
+  const hasNext = decodedCursor ? hasMoreCursor : params.page < totalPages;
+  const nextCursor =
+    params.sortBy === 'date' && hasNext && last
+      ? encodeCursor({ d: last.readingDate, r: SLOT_META[last.slot].order, id: last.id })
+      : null;
+
   return {
-    items: dataRes.rows.map((r) => mapReading(r as Parameters<typeof mapReading>[0])),
+    items: mappedItems,
     pagination: {
       page: params.page,
       limit: params.limit,
       total,
       totalPages,
-      hasNext: params.page < totalPages,
-      hasPrev: params.page > 1,
+      hasNext,
+      hasPrev: decodedCursor ? true : params.page > 1,
+      nextCursor,
+      mode: decodedCursor ? 'cursor' : 'offset',
     },
   };
 }

@@ -47,6 +47,8 @@ export function GlucoseTrendChart({
 
   const maxData = Math.max(targetHigh + 20, ...data.map((d) => d.highest));
   const minData = Math.min(targetLow - 10, ...data.map((d) => d.lowest));
+  const niceMin = Math.max(40, Math.floor((minData - 5) / 20) * 20);
+  const niceMax = Math.min(600, Math.ceil((maxData + 5) / 20) * 20);
 
   return (
     <div style={{ width: '100%', height }}>
@@ -71,7 +73,8 @@ export function GlucoseTrendChart({
             tickLine={false}
           />
           <YAxis
-            domain={[Math.max(40, Math.floor(minData - 10)), Math.min(600, Math.ceil(maxData + 15))]}
+            domain={[niceMin, niceMax]}
+            tickCount={5}
             tickFormatter={(v) => formatGlucose(v, unit)}
             tick={{ fontFamily: 'JetBrains Mono', fontSize: 10, fill: 'var(--ink2)' }}
             axisLine={false}
@@ -187,6 +190,9 @@ export function TimeInRangeBar({ tir, targetLow, targetHigh }: TirBarProps) {
       </div>
     );
   }
+  const lowPct = Math.round((tir.lowCount / total) * 1000) / 10;
+  const highPct = Math.round((tir.highCount / total) * 1000) / 10;
+  const inRangePct = Math.max(0, Math.round((100 - lowPct - highPct) * 10) / 10);
 
   return (
     <div>
@@ -201,22 +207,22 @@ export function TimeInRangeBar({ tir, targetLow, targetHigh }: TirBarProps) {
           height: 20,
         }}
       >
-        {tir.lowPct > 0 && <div style={{ width: `${tir.lowPct}%`, background: 'var(--low)', borderRadius: 999 }} title={`Low: ${tir.lowPct}%`} />}
-        {tir.inRangePct > 0 && <div style={{ width: `${tir.inRangePct}%`, background: 'var(--ok)', borderRadius: 999 }} title={`In Range: ${tir.inRangePct}%`} />}
-        {tir.highPct > 0 && <div style={{ width: `${tir.highPct}%`, background: 'var(--acc)', borderRadius: 999 }} title={`High: ${tir.highPct}%`} />}
+        {lowPct > 0 && <div style={{ width: `${lowPct}%`, background: 'var(--low)', borderRadius: 999 }} title={`Low: ${lowPct}%`} />}
+        {inRangePct > 0 && <div style={{ width: `${inRangePct}%`, background: 'var(--ok)', borderRadius: 999 }} title={`In Range: ${inRangePct}%`} />}
+        {highPct > 0 && <div style={{ width: `${highPct}%`, background: 'var(--acc)', borderRadius: 999 }} title={`High: ${highPct}%`} />}
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, marginTop: 10, fontSize: '0.78rem', fontWeight: 600, color: 'var(--ink2)' }}>
         <span>
           <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: 'var(--low)', marginRight: 6 }} />
-          Low &lt;{targetLow}: <strong style={{ color: 'var(--ink)' }}>{tir.lowPct}%</strong> ({tir.lowCount})
+          Low &lt;{targetLow}: <strong style={{ color: 'var(--ink)' }}>{lowPct}%</strong> ({tir.lowCount})
         </span>
         <span>
           <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: 'var(--ok)', marginRight: 6 }} />
-          In range {targetLow}–{targetHigh}: <strong style={{ color: 'var(--ink)' }}>{tir.inRangePct}%</strong> ({tir.inRangeCount})
+          In range {targetLow}–{targetHigh}: <strong style={{ color: 'var(--ink)' }}>{inRangePct}%</strong> ({tir.inRangeCount})
         </span>
         <span>
           <span style={{ display: 'inline-block', width: 8, height: 8, borderRadius: '50%', background: 'var(--acc)', marginRight: 6 }} />
-          High &gt;{targetHigh}: <strong style={{ color: 'var(--ink)' }}>{tir.highPct}%</strong> ({tir.highCount})
+          High &gt;{targetHigh}: <strong style={{ color: 'var(--ink)' }}>{highPct}%</strong> ({tir.highCount})
         </span>
       </div>
     </div>

@@ -4,6 +4,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { Topbar } from '../components/Topbar';
 import { GlucoseDial } from '../components/GlucoseDial';
 import { usePrefs } from '../context/PrefsContext';
+import { formatGlucose } from '../lib/units';
 
 const SLOTS = [
   { num: '01', name: 'Fasting', window: '6–9 AM', desc: 'Baseline reading before food or coffee.' },
@@ -102,18 +103,18 @@ export function LandingPage() {
               />
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
                 {[
-                  { label: 'Hypo 58', val: 58 },
-                  { label: 'Fasting 92', val: 92 },
-                  { label: 'Post-Meal 146', val: 146 },
-                  { label: 'Spike 268', val: 268 },
+                  { name: 'Hypo', val: 58 },
+                  { name: 'Fasting', val: 92 },
+                  { name: 'Post-Meal', val: 146 },
+                  { name: 'Spike', val: 268 },
                 ].map((preset) => (
                   <button
-                    key={preset.label}
+                    key={preset.name}
                     type="button"
                     onClick={() => setDialValue(preset.val)}
                     className={`nm-btn xs ${dialValue === preset.val ? 'primary' : ''}`}
                   >
-                    {preset.label}
+                    {preset.name} {formatGlucose(preset.val, unit)}
                   </button>
                 ))}
               </div>
@@ -122,7 +123,7 @@ export function LandingPage() {
                 className="nm-btn sm"
                 onClick={() => navigate('/auth')}
               >
-                Log {dialValue} mg/dL in Sweety <ArrowRight size={14} />
+                Log {formatGlucose(dialValue, unit)} {unit} in Sweety <ArrowRight size={14} />
               </button>
             </div>
           </div>

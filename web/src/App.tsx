@@ -228,6 +228,7 @@ function AppShell() {
         open={paletteOpen}
         onClose={() => setPaletteOpen(false)}
         onNewReading={() => openNewReading()}
+        onQuickLogged={() => setRefreshKey((k) => k + 1)}
       />
       <ShortcutsModal open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <ToastStack />

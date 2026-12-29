@@ -42,6 +42,10 @@ CREATE INDEX IF NOT EXISTS idx_readings_user_slot
 CREATE INDEX IF NOT EXISTS idx_readings_value
   ON glucose_readings (user_id, value_mgdl);
 
+-- Composite index for keyset pagination, AGP percentiles, and period aggregations
+CREATE INDEX IF NOT EXISTS idx_readings_user_date_slot_val
+  ON glucose_readings (user_id, reading_date DESC, slot, value_mgdl);
+
 CREATE TABLE IF NOT EXISTS doctor_patients (
   id              UUID PRIMARY KEY,
   doctor_id       UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,

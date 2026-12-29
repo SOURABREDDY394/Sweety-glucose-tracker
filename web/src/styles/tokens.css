@@ -615,6 +615,16 @@ textarea {
   background: rgba(157, 109, 139, 0.04);
 }
 
+@keyframes sweety-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: sweety-spin 0.9s linear infinite;
+}
+
 .logbook-grid {
   display: grid;
   grid-template-columns: 7rem 9.5rem 7.5rem 7.5rem minmax(0, 1fr) 5.5rem;

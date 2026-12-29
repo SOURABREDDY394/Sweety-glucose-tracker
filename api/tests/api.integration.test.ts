@@ -306,4 +306,29 @@ describe('Sweety API integration (real Postgres via PGlite)', () => {
     expect(Array.isArray(insRes.body.insights)).toBe(true);
     expect(insRes.body.agp.length).toBe(4);
   });
+
+  it('supports keyset cursor pagination and exposes observability headers', async () => {
+    const health = await request(ctx.app).get('/api/health');
+    expect(health.status).toBe(200);
+    expect(health.headers['x-request-id']).toBeTruthy();
+    expect(health.headers['x-response-time']).toMatch(/^\d+ms$/);
+    expect(health.body.dependencies.redis.stats.tier).toBeDefined();
+
+    // First page (offset) returns a nextCursor
+    const p1 = await request(ctx.app)
+      .get('/api/readings?limit=1&sortBy=date&sortOrder=desc')
+      .set('Authorization', `Bearer ${patientToken}`);
+    expect(p1.status).toBe(200);
+    expect(p1.body.items.length).toBe(1);
+    expect(p1.body.pagination.nextCursor).toBeTruthy();
+
+    // Second page (keyset cursor) returns next distinct item with zero overlap
+    const p2 = await request(ctx.app)
+      .get(`/api/readings?limit=1&sortBy=date&sortOrder=desc&cursor=${encodeURIComponent(p1.body.pagination.nextCursor)}`)
+      .set('Authorization', `Bearer ${patientToken}`);
+    expect(p2.status).toBe(200);
+    expect(p2.body.pagination.mode).toBe('cursor');
+    expect(p2.body.items.length).toBe(1);
+    expect(p2.body.items[0].id).not.toBe(p1.body.items[0].id);
+  });
 });
